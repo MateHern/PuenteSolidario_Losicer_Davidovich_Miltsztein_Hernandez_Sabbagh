@@ -1,58 +1,231 @@
+@model IEnumerable<ProgramacionXEfsi_Puente.Models.Organizacion>
+@using System.Text.Json
+
 @{
     ViewData["Title"] = "Mapa";
     var rol = Context.Session.GetString("Rol") ?? string.Empty;
     var esUsuario = string.Equals(rol, "Usuario", StringComparison.OrdinalIgnoreCase);
     var esOng = string.Equals(rol, "Ong", StringComparison.OrdinalIgnoreCase);
+    var organizaciones = Model?.ToList() ?? new List<ProgramacionXEfsi_Puente.Models.Organizacion>();
+    var organizacionesJson = JsonSerializer.Serialize(organizaciones, new JsonSerializerOptions
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    });
 }
 
-<div class="space-y-8 py-10">
-    <h1 class="text-4xl font-black text-[#2F2A28] md:text-5xl">Encontrá la organización que estás buscando</h1>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+<style>
+    .mapa-fondo {
+        background:
+            radial-gradient(circle at 12% 12%, rgba(255, 239, 135, 0.35), transparent 24%),
+            radial-gradient(circle at 88% 5%, rgba(173, 223, 253, 0.45), transparent 22%),
+            linear-gradient(135deg, #FFF9EF 0%, #F7F2ED 100%);
+    }
+
+    .tarjeta-organizacion.activa {
+        background: linear-gradient(135deg, #DFF4F1 0%, #FFF1E8 100%);
+        border-color: #62C2B9;
+        box-shadow: 0 10px 24px rgba(98, 194, 185, 0.16);
+        transform: translateY(-1px);
+    }
+
+    .leaflet-popup-content-wrapper {
+        border-radius: 18px;
+        border: 1px solid #E8D9C8;
+        box-shadow: 0 14px 35px rgba(63, 50, 43, 0.16);
+    }
+
+    .leaflet-popup-content {
+        margin: 14px 16px;
+        color: #3F322B;
+        line-height: 1.55;
+    }
+
+    .leaflet-popup-content a {
+        display: inline-flex;
+        margin-top: 8px;
+        border-radius: 999px;
+        background: #62C2B9;
+        color: #3F322B;
+        padding: 7px 12px;
+        font-weight: 800;
+    }
+
+    .marcador-org {
+        width: 38px;
+        height: 38px;
+        border: 4px solid white;
+        border-radius: 50% 50% 50% 12%;
+        background: linear-gradient(135deg, #FF7341 0%, #FFB17F 100%);
+        box-shadow: 0 8px 18px rgba(63, 50, 43, 0.28);
+        transform: rotate(-45deg);
+    }
+
+    .marcador-org::after {
+        content: '';
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        left: 10px;
+        top: 10px;
+        border-radius: 50%;
+        background: #FFF9EF;
+    }
+</style>
+
+<div class="mapa-fondo space-y-8 rounded-[34px] px-4 py-8 md:px-8">
+    <div class="overflow-hidden rounded-[28px] bg-gradient-to-r from-[#62C2B9] via-[#8FD9D2] to-[#ADDFFD] px-6 py-7 shadow-[0_16px_40px_rgba(98,194,185,0.16)] md:px-8">
+        <p class="text-sm font-black uppercase tracking-[0.18em] text-[#3F322B]/70">Ubicaciones verificadas</p>
+        <h1 class="mt-2 max-w-3xl text-4xl font-black text-[#3F322B] md:text-5xl">Encontrá una organización cerca tuyo</h1>
+        <p class="mt-3 max-w-2xl font-medium text-[#564B45]">Explorá organizaciones cercanas y descubrí cómo podés colaborar con cada causa.</p>
+    </div>
 
     <div class="grid grid-cols-1 gap-8 lg:grid-cols-[7fr_3fr]">
-        <div class="relative min-h-[500px] overflow-hidden rounded-[28px] bg-[#E7E5E3] shadow-inner">
-            <div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(255,255,255,0.7),rgba(255,255,255,0)_40%),linear-gradient(135deg,rgba(255,255,255,0.15),rgba(0,0,0,0.02))]"></div>
-
-            <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                <div class="flex h-14 w-14 items-center justify-center rounded-full bg-[#2F2A28] text-white shadow-lg">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" class="h-6 w-6">
-                        <path d="M12 2a7 7 0 0 1 7 7c0 5.25-7 13-7 13S5 14.25 5 9a7 7 0 0 1 7-7Zm0 9.5A2.5 2.5 0 1 0 12 6a2.5 2.5 0 0 0 0 5.5Z" />
-                    </svg>
-                </div>
-            </div>
-
-            <div class="absolute bottom-5 right-5 flex gap-2">
-                <button type="button" class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl font-bold text-[#2F2A28] shadow-sm">+</button>
-                <button type="button" class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl font-bold text-[#2F2A28] shadow-sm">−</button>
+        <div class="relative min-h-[520px] overflow-hidden rounded-[28px] border-4 border-white bg-[#E5F7F5] shadow-[0_18px_45px_rgba(63,50,43,0.12)] ring-1 ring-[#E8D9C8]">
+            <div id="mapa-organizaciones" class="absolute inset-0 z-10"></div>
+            <div id="estado-mapa" class="absolute bottom-4 left-1/2 z-[500] -translate-x-1/2 rounded-full border border-[#D5EEE9] bg-[#FFFDF8]/95 px-4 py-2 text-sm font-bold text-[#496C69] shadow-md backdrop-blur-sm">
+                Cargando ubicaciones…
             </div>
         </div>
 
-        <aside class="rounded-[28px] bg-white p-6 shadow-sm ring-1 ring-[#E8E1DB]">
-            <h2 class="text-2xl font-bold text-[#2F2A28]">Organizaciones cercanas</h2>
-
-            <div class="mt-6 space-y-4">
-                <div class="rounded-xl bg-[#F4F1EE] p-4">
-                    <p class="text-lg font-semibold text-[#2F2A28]">Alimentos para todos</p>
-                    <p class="mt-1 text-sm text-[#4A403B]">3 km</p>
-                </div>
-
-                <div class="rounded-xl bg-[#F4F1EE] p-4">
-                    <p class="text-lg font-semibold text-[#2F2A28]">Acompañar y aprender</p>
-                    <p class="mt-1 text-sm text-[#4A403B]">5 km</p>
-                </div>
+        <aside class="overflow-hidden rounded-[28px] border border-[#E8D9C8] bg-white shadow-[0_18px_45px_rgba(63,50,43,0.08)]">
+            <div class="flex items-center justify-between gap-3 bg-gradient-to-r from-[#FFF5E5] to-[#FFF1E8] px-6 py-5">
+                <h2 class="text-2xl font-bold text-[#3F322B]">Organizaciones</h2>
+                <span class="rounded-full bg-[#FF7341] px-3 py-1 text-sm font-black text-white shadow-sm">@organizaciones.Count</span>
             </div>
 
+            <div id="lista-organizaciones" class="mt-0 max-h-[420px] space-y-3 overflow-y-auto p-5">
+                @if (!organizaciones.Any())
+                {
+                    <p class="rounded-2xl border border-[#E8D9C8] bg-[#FFF8EE] p-4 text-sm text-[#4A403B]">No hay organizaciones aprobadas disponibles.</p>
+                }
+                else
+                {
+                    @foreach (var organizacion in organizaciones)
+                    {
+                        <button type="button"
+                                class="tarjeta-organizacion w-full rounded-2xl border border-transparent bg-[#F7F2ED] p-4 text-left transition duration-200 hover:border-[#ADDFFD] hover:bg-[#EFF8FB]"
+                                data-organizacion-id="@organizacion.Id">
+                            <p class="text-lg font-bold text-[#3F322B]">@organizacion.Nombre</p>
+                            <p class="mt-1 text-sm text-[#64584F]">@organizacion.UbicacionCompleta</p>
+                        </button>
+                    }
+                }
+            </div>
+
+            <div class="px-5 pb-5">
             @if (esUsuario)
             {
-                <a href="/Donar" class="mt-8 inline-flex w-full items-center justify-center rounded-xl bg-[#2F2A28] px-4 py-3 text-base font-bold text-white transition hover:bg-[#1d1b1a]">
+                <a href="/Donar" class="inline-flex w-full items-center justify-center rounded-2xl bg-gradient-to-r from-[#62C2B9] to-[#8FD9D2] px-4 py-3 text-base font-black text-[#3F322B] shadow-[0_10px_22px_rgba(98,194,185,0.20)] transition hover:-translate-y-0.5">
                     Volver a la donación
                 </a>
             }
             else if (esOng)
             {
-                <div class="mt-8 rounded-xl bg-[#E9F1F0] px-4 py-3 text-center text-sm font-bold text-[#496C69]">
+                <div class="rounded-2xl border border-[#BDE4DF] bg-[#E9F7F5] px-4 py-3 text-center text-sm font-bold text-[#496C69]">
                     Las ONG no pueden realizar donaciones.
                 </div>
             }
+            </div>
         </aside>
     </div>
 </div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+    const organizaciones = @Html.Raw(organizacionesJson);
+    const mapa = L.map('mapa-organizaciones').setView([-38.4161, -63.6167], 4);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(mapa);
+
+    const marcadores = new Map();
+    const limites = [];
+
+    const fallbackProvincia = {
+        'Buenos Aires': [-34.6037, -58.3816], 'Ciudad Autónoma de Buenos Aires': [-34.6037, -58.3816],
+        'Córdoba': [-31.4201, -64.1888], 'Santa Fe': [-32.9468, -60.6393],
+        'Mendoza': [-32.8894, -68.8458], 'Tucumán': [-26.8241, -65.2226],
+        'Salta': [-24.7859, -65.4117], 'Entre Ríos': [-31.7333, -60.5298],
+        'Neuquén': [-38.9516, -68.0591], 'Misiones': [-27.3671, -55.8961]
+    };
+
+    function mostrarEnMapa(id) {
+        const marcador = marcadores.get(Number(id));
+        if (!marcador) return;
+
+        document.querySelectorAll('.tarjeta-organizacion').forEach(tarjeta => {
+            tarjeta.classList.toggle('activa', tarjeta.dataset.organizacionId === String(id));
+        });
+
+        mapa.setView(marcador.getLatLng(), 16);
+        marcador.openPopup();
+    }
+
+    document.querySelectorAll('.tarjeta-organizacion').forEach(tarjeta => {
+        tarjeta.addEventListener('click', () => mostrarEnMapa(tarjeta.dataset.organizacionId));
+    });
+
+    async function geocodificar(organizacion) {
+        const direccion = `${organizacion.calle || organizacion.direccion} ${organizacion.numero || ''}, ${organizacion.localidad || organizacion.barrio}, ${organizacion.provincia}, Argentina`;
+
+        try {
+            const parametros = new URLSearchParams({
+                format: 'json', q: direccion, countrycodes: 'ar', limit: '1'
+            });
+            const respuesta = await fetch(`https://nominatim.openstreetmap.org/search?${parametros}`, {
+                headers: { 'Accept-Language': 'es' }
+            });
+            if (!respuesta.ok) throw new Error('No se pudo geocodificar');
+
+            const resultados = await respuesta.json();
+            if (resultados.length > 0) {
+                return [Number(resultados[0].lat), Number(resultados[0].lon)];
+            }
+        } catch (error) {
+            console.warn('No se pudo ubicar:', direccion);
+        }
+
+        return fallbackProvincia[organizacion.provincia] || null;
+    }
+
+    async function cargarMarcadores() {
+        const estado = document.getElementById('estado-mapa');
+        let ubicadas = 0;
+
+        for (const organizacion of organizaciones) {
+            const coordenadas = await geocodificar(organizacion);
+            if (!coordenadas) continue;
+
+            const popup = `<strong>${organizacion.nombre}</strong><br>${organizacion.ubicacionCompleta || ''}<br><a href="/Donar?idOrganizacion=${organizacion.id}">Quiero donar</a>`;
+            const iconoOrganizacion = L.divIcon({
+                className: '',
+                html: '<div class="marcador-org"></div>',
+                iconSize: [38, 38],
+                iconAnchor: [19, 38],
+                popupAnchor: [0, -34]
+            });
+            const marcador = L.marker(coordenadas, { icon: iconoOrganizacion }).addTo(mapa).bindPopup(popup);
+            marcadores.set(organizacion.id, marcador);
+            limites.push(coordenadas);
+            ubicadas++;
+
+            if (organizaciones.length > 1) {
+                await new Promise(resolve => setTimeout(resolve, 1100));
+            }
+        }
+
+        if (limites.length > 0) {
+            mapa.fitBounds(limites, { padding: [50, 50], maxZoom: 12 });
+        }
+
+        estado.textContent = ubicadas === 1
+            ? '1 organización ubicada'
+            : `${ubicadas} organizaciones ubicadas`;
+    }
+
+    cargarMarcadores();
+</script>

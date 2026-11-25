@@ -8,6 +8,7 @@
     var ongNombre = Context.Session.GetString("OngNombre") ?? "ONG";
     var adminNombre = Context.Session.GetString("UsuarioNombre") ?? "Admin";
     var usuarioFotoPerfil = Context.Session.GetString("UsuarioFotoPerfil") ?? "";
+    var ongFotoPerfil = Context.Session.GetString("OngFotoPerfil") ?? "";
 }
 
 <!DOCTYPE html>
@@ -47,6 +48,7 @@
             <div class="hidden items-center gap-8 md:flex">
                 <a href="/" class="text-sm font-bold text-[#3F322B] transition hover:text-[#FF7341]">Inicio</a>
                 <a href="/Catalogo" class="text-sm font-bold text-[#3F322B] transition hover:text-[#FF7341]">Catálogo</a>
+                <a href="/Mapa" class="text-sm font-bold text-[#3F322B] transition hover:text-[#FF7341]">Mapa</a>
 
                 @if (isUsuario)
                 {
@@ -85,6 +87,10 @@
                             @if (isUsuario && !string.IsNullOrWhiteSpace(usuarioFotoPerfil))
                             {
                                 <img src="@usuarioFotoPerfil" alt="Foto de perfil" class="h-full w-full object-cover" />
+                            }
+                            else if (isOng && !string.IsNullOrWhiteSpace(ongFotoPerfil))
+                            {
+                                <img src="@ongFotoPerfil" alt="Foto de perfil de la ONG" class="h-full w-full object-cover" />
                             }
                             else
                             {
@@ -135,6 +141,7 @@
             <div class="space-y-2 rounded-2xl border border-[#E9DED2] bg-[#F9F5F1] p-3 shadow-sm">
                 <a href="/" class="block rounded-xl px-3 py-2 text-sm font-bold text-[#3F322B] hover:bg-white">Inicio</a>
                 <a href="/Catalogo" class="block rounded-xl px-3 py-2 text-sm font-bold text-[#3F322B] hover:bg-white">Catálogo</a>
+                <a href="/Mapa" class="block rounded-xl px-3 py-2 text-sm font-bold text-[#3F322B] hover:bg-white">Mapa</a>
                 @if (isUsuario)
                 {
                     <a href="/Usuario/Perfil" class="block rounded-xl px-3 py-2 text-sm font-bold text-[#3F322B] hover:bg-white">Mi Perfil</a>

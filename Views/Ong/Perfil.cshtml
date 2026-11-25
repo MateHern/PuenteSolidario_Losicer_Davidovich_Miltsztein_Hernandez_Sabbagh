@@ -1,18 +1,40 @@
 @model ProgramacionXEfsi_Puente.Models.Organizacion
 @{
     ViewData["Title"] = "Perfil ONG";
-    var nombre = string.IsNullOrWhiteSpace(Model?.Nombre) ? "ONG" : Model.Nombre;
-    var email = string.IsNullOrWhiteSpace(Model?.Email) ? "ong@ejemplo.com" : Model.Email;
+    var nombre = Model == null || string.IsNullOrWhiteSpace(Model.Nombre) ? "ONG" : Model.Nombre;
+    var email = Model == null || string.IsNullOrWhiteSpace(Model.Email) ? "ong@ejemplo.com" : Model.Email;
+    var telefono = Model == null || string.IsNullOrWhiteSpace(Model.Telefono) ? "No informado" : Model.Telefono;
+    var direccion = Model == null || string.IsNullOrWhiteSpace(Model.Direccion) ? "No informada" : $"{Model.Direccion} {Model.Barrio}".Trim();
+    var descripcion = Model == null || string.IsNullOrWhiteSpace(Model.Descripcion) ? "No informada" : Model.Descripcion;
+    var necesidades = Model == null || string.IsNullOrWhiteSpace(Model.Necesidades) ? "No informadas" : Model.Necesidades;
     var donaciones = ViewBag.DonacionesRecibidas as List<ProgramacionXEfsi_Puente.Models.DonacionRecibida>
         ?? new List<ProgramacionXEfsi_Puente.Models.DonacionRecibida>();
+
+    var personasColaboradoras = donaciones
+        .Select(donacion => donacion?.NombreUsuario)
+        .Where(nombre => !string.IsNullOrWhiteSpace(nombre))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .Count();
+    var tiposAyuda = donaciones
+        .Select(donacion => donacion?.Categoria)
+        .Where(categoria => !string.IsNullOrWhiteSpace(categoria))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .Count();
 }
 
 <div class="min-h-screen bg-[#f9f7f4] px-4 py-8 md:px-8 xl:px-10">
     <div class="mx-auto grid max-w-7xl grid-cols-1 gap-8 lg:grid-cols-[300px_minmax(0,1fr)]">
         <aside class="rounded-[32px] bg-[#f4efe9] p-6 shadow-sm ring-1 ring-[#efe7df]">
             <div class="flex flex-col items-center">
-                <div class="mb-5 flex h-28 w-28 items-center justify-center rounded-full bg-[#1d1d1c] text-3xl font-bold text-white shadow-inner">
-                    @((!string.IsNullOrWhiteSpace(nombre) ? nombre[0].ToString() : "O").ToUpperInvariant())
+                <div class="mb-5 flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-[#1d1d1c] text-3xl font-bold text-white shadow-inner">
+                    @if (!string.IsNullOrWhiteSpace(Model?.FotoPerfil))
+                    {
+                        <img src="@Model.FotoPerfil" alt="Foto de perfil de la ONG" class="h-full w-full object-cover" />
+                    }
+                    else
+                    {
+                        @((!string.IsNullOrWhiteSpace(nombre) ? nombre[0].ToString() : "O").ToUpperInvariant())
+                    }
                 </div>
                 <h2 class="text-2xl font-bold text-[#1f1f1f]">@nombre</h2>
                 <p class="mt-1 text-sm text-[#6f6b68]">Organización</p>
@@ -22,6 +44,7 @@
             <nav class="mt-8 space-y-3">
                 <a href="/Ong/Perfil" class="flex items-center gap-3 rounded-2xl bg-[#f8d7ba] px-4 py-3 text-sm font-semibold text-[#2c2a28] shadow-sm">Mi Perfil</a>
                 <a href="/Ong/Dashboard" class="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-[#534d49] transition hover:bg-[#f7f2ee]">Panel ONG y publicaciones</a>
+                <a href="/Ong/Editar" class="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-[#534d49] transition hover:bg-[#f7f2ee]">Editar perfil</a>
                 <form asp-controller="Cuenta" asp-action="Logout" method="post" class="w-full">
                     <button type="submit" class="w-full rounded-2xl px-4 py-3 text-left text-sm font-medium text-[#534d49] transition hover:bg-[#f7f2ee]">Cerrar Sesión</button>
                 </form>
@@ -29,10 +52,29 @@
         </aside>
 
         <main class="space-y-8">
+            @if (TempData["OkPerfil"] != null)
+            {
+                <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                    @TempData["OkPerfil"]
+                </div>
+            }
+
             <section class="rounded-[32px] bg-white p-6 shadow-sm ring-1 ring-[#f0e9e2] md:p-7">
-                <p class="text-sm font-semibold uppercase tracking-[0.2em] text-[#8d7d72]">Perfil de ONG</p>
-                <h1 class="mt-2 text-3xl font-black text-[#1f1f1f] md:text-4xl">Hola @nombre</h1>
-                <p class="mt-3 max-w-2xl text-base leading-7 text-[#544c47]">Gracias por trabajar junto a la comunidad para brindar apoyo a quienes lo necesitan.</p>
+                <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                    <div>
+                        <p class="text-sm font-semibold uppercase tracking-[0.2em] text-[#8d7d72]">Perfil de ONG</p>
+                        <h1 class="mt-2 text-3xl font-black text-[#1f1f1f] md:text-4xl">Hola @nombre</h1>
+                        <p class="mt-3 max-w-2xl text-base leading-7 text-[#544c47]">Gracias por trabajar junto a la comunidad para brindar apoyo a quienes lo necesitan.</p>
+                    </div>
+
+                    <a asp-controller="Ong" asp-action="Editar" class="inline-flex items-center justify-center gap-2 rounded-full bg-[#1f1f1f] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2a2a29]">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 20h9"/>
+                            <path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"/>
+                        </svg>
+                        Editar perfil
+                    </a>
+                </div>
             </section>
 
             <section class="grid gap-5 md:grid-cols-3">
@@ -41,11 +83,11 @@
                     <p class="mt-2 text-sm text-[#5d5651]">Donaciones recibidas</p>
                 </div>
                 <div class="rounded-[28px] bg-[#eef8ff] p-5 ring-1 ring-[#dfeef9]">
-                    <div class="text-4xl font-black text-[#1f1f1f]">@donaciones.Select(d => d.NombreUsuario).Distinct(StringComparer.OrdinalIgnoreCase).Count()</div>
+                    <div class="text-4xl font-black text-[#1f1f1f]">@personasColaboradoras</div>
                     <p class="mt-2 text-sm text-[#5d5651]">Personas colaboradoras</p>
                 </div>
                 <div class="rounded-[28px] bg-[#edf8f6] p-5 ring-1 ring-[#d7ece8]">
-                    <div class="text-4xl font-black text-[#1f1f1f]">@donaciones.Select(d => d.Categoria).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.OrdinalIgnoreCase).Count()</div>
+                    <div class="text-4xl font-black text-[#1f1f1f]">@tiposAyuda</div>
                     <p class="mt-2 text-sm text-[#5d5651]">Tipos de ayuda recibida</p>
                 </div>
             </section>
@@ -54,11 +96,11 @@
                 <h2 class="text-2xl font-bold text-[#1f1f1f]">Datos de la organización</h2>
                 <div class="mt-6 grid gap-4 md:grid-cols-2">
                     <div class="rounded-2xl bg-[#faf7f4] p-4 ring-1 ring-[#f0e8e2]"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#8d7d72]">Nombre</p><p class="mt-2 text-lg font-bold text-[#1f1f1f]">@nombre</p></div>
-                    <div class="rounded-2xl bg-[#faf7f4] p-4 ring-1 ring-[#f0e8e2]"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#8d7d72]">Teléfono</p><p class="mt-2 text-lg font-bold text-[#1f1f1f]">@(string.IsNullOrWhiteSpace(Model.Telefono) ? "No informado" : Model.Telefono)</p></div>
+                    <div class="rounded-2xl bg-[#faf7f4] p-4 ring-1 ring-[#f0e8e2]"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#8d7d72]">Teléfono</p><p class="mt-2 text-lg font-bold text-[#1f1f1f]">@telefono</p></div>
                     <div class="rounded-2xl bg-[#faf7f4] p-4 ring-1 ring-[#f0e8e2]"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#8d7d72]">Email</p><p class="mt-2 text-lg font-bold text-[#1f1f1f]">@email</p></div>
-                    <div class="rounded-2xl bg-[#faf7f4] p-4 ring-1 ring-[#f0e8e2]"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#8d7d72]">Ubicación</p><p class="mt-2 text-lg font-bold text-[#1f1f1f]">@($"{Model.Direccion} {Model.Barrio}".Trim())</p></div>
-                    <div class="rounded-2xl bg-[#faf7f4] p-4 ring-1 ring-[#f0e8e2] md:col-span-2"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#8d7d72]">Descripción</p><p class="mt-2 text-lg font-bold text-[#1f1f1f]">@(string.IsNullOrWhiteSpace(Model.Descripcion) ? "No informada" : Model.Descripcion)</p></div>
-                    <div class="rounded-2xl bg-[#faf7f4] p-4 ring-1 ring-[#f0e8e2] md:col-span-2"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#8d7d72]">Necesidades</p><p class="mt-2 text-lg font-bold text-[#1f1f1f]">@(string.IsNullOrWhiteSpace(Model.Necesidades) ? "No informadas" : Model.Necesidades)</p></div>
+                    <div class="rounded-2xl bg-[#faf7f4] p-4 ring-1 ring-[#f0e8e2]"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#8d7d72]">Ubicación</p><p class="mt-2 text-lg font-bold text-[#1f1f1f]">@direccion</p></div>
+                    <div class="rounded-2xl bg-[#faf7f4] p-4 ring-1 ring-[#f0e8e2] md:col-span-2"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#8d7d72]">Descripción</p><p class="mt-2 text-lg font-bold text-[#1f1f1f]">@descripcion</p></div>
+                    <div class="rounded-2xl bg-[#faf7f4] p-4 ring-1 ring-[#f0e8e2] md:col-span-2"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#8d7d72]">Necesidades</p><p class="mt-2 text-lg font-bold text-[#1f1f1f]">@necesidades</p></div>
                 </div>
             </section>
 

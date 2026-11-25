@@ -118,6 +118,7 @@ namespace ProgramacionXEfsi_Puente.Controllers
                         HttpContext.Session.SetString("OngBarrio", ong.Barrio ?? "");
                         HttpContext.Session.SetString("OngDescripcion", ong.Descripcion ?? "");
                         HttpContext.Session.SetString("OngNecesidades", ong.Necesidades ?? "");
+                        HttpContext.Session.SetString("OngFotoPerfil", ong.FotoPerfil ?? "");
                         return RedirectToAction("Index", "Home");
                     }
                 }

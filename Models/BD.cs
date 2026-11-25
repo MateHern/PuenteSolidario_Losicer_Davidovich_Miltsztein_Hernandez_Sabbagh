@@ -17,6 +17,15 @@ namespace ProgramacionXEfsi_Puente.Models
 
         private static Organizacion MapearOrganizacion(dynamic row)
         {
+            var idProvincia = 0;
+            var fotoPerfil = string.Empty;
+
+            try { idProvincia = row.IdProvincia == null ? 0 : Convert.ToInt32(row.IdProvincia); }
+            catch { idProvincia = 0; }
+
+            try { fotoPerfil = row.FotoPerfil?.ToString() ?? string.Empty; }
+            catch { fotoPerfil = string.Empty; }
+
             return new Organizacion
             {
                 Id = row.Id,
@@ -28,7 +37,14 @@ namespace ProgramacionXEfsi_Puente.Models
                 Necesidades = row.Necesidades ?? "No especificado",
                 EsAprobado = row.Valida == true || row.Valida == 1,
                 Email = row.Mail ?? string.Empty,
-                Clave = row.Contraseña ?? string.Empty
+                Clave = row.Contraseña ?? string.Empty,
+                Calle = row.UbicacionCalle ?? string.Empty,
+                Numero = row.UbicacionNumero == null ? 0 : Convert.ToInt32(row.UbicacionNumero),
+                Localidad = row.UbicacionLocalidad ?? string.Empty,
+                CodigoPostal = row.UbicacionCodigoPostal == null ? 0 : Convert.ToInt32(row.UbicacionCodigoPostal),
+                Provincia = row.Provincia ?? string.Empty,
+                IdProvincia = idProvincia,
+                FotoPerfil = fotoPerfil
             };
         }
 
@@ -535,7 +551,7 @@ namespace ProgramacionXEfsi_Puente.Models
                     var imagenUrl = dict.TryGetValue("ImagenUrl", out var imagenObj) && imagenObj != null ? imagenObj.ToString() : null;
                     var cosasQueNecesitan = dict.TryGetValue("CosasQueNecesitan", out var cosasObj) && cosasObj != null ? cosasObj.ToString() : string.Empty;
 
-                    return new Publicacion
+                    return CompletarProgresoPublicacion(new Publicacion
                     {
                         Id = row.Id,
                         IdOrganizacion = row.IdOrganizacion,
@@ -549,8 +565,8 @@ namespace ProgramacionXEfsi_Puente.Models
                         ImagenUrl = imagenUrl,
                         FechaAlta = row.FechaAlta is DateTime fecha ? fecha : DateTime.Now,
                         FechaLimite = fechaLimiteValue
-                    };
-                }).ToList();
+                    });
+                }).Where(publicacion => !PublicacionEstaSaldada(publicacion)).ToList();
             }
             catch
             {
@@ -565,7 +581,7 @@ namespace ProgramacionXEfsi_Puente.Models
                     },
                     commandType: CommandType.StoredProcedure).ToList();
 
-                return rows.Select(row => new Publicacion
+                return rows.Select(row => CompletarProgresoPublicacion(new Publicacion
                 {
                     Id = row.Id,
                     IdOrganizacion = row.IdOrganizacion,
@@ -577,7 +593,7 @@ namespace ProgramacionXEfsi_Puente.Models
                     NombreOrganizacion = row.NombreOrganizacion ?? string.Empty,
                     FechaAlta = row.FechaAlta is DateTime fecha ? fecha : DateTime.Now,
                     FechaLimite = null
-                }).ToList();
+                })).Where(publicacion => !PublicacionEstaSaldada(publicacion)).ToList();
             }
         }
 
@@ -662,6 +678,22 @@ namespace ProgramacionXEfsi_Puente.Models
             return connection.Query<string>(
                 "ObtenerProvincias",
                 commandType: CommandType.StoredProcedure).ToList();
+        }
+
+        public static Dictionary<int, string> ObtenerProvinciasConId()
+        {
+            using var connection = CrearConexion();
+
+            try
+            {
+                var filas = connection.Query("ObtenerProvinciasConId", commandType: CommandType.StoredProcedure);
+                return filas.ToDictionary(fila => (int)fila.Id, fila => (string)fila.Nombre);
+            }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208)
+            {
+                var filas = connection.Query("SELECT Id, Nombre FROM dbo.Provincias ORDER BY Nombre");
+                return filas.ToDictionary(fila => (int)fila.Id, fila => (string)fila.Nombre);
+            }
         }
 
         public static List<Organizacion> ObtenerOrganizacionesFiltradas(string? categoria, string? provincia, string? busqueda)
@@ -813,19 +845,27 @@ namespace ProgramacionXEfsi_Puente.Models
 
         public static List<NecesidadPublicacion> ObtenerNecesidadesPublicacion(int idPublicacion)
         {
-            using var connection = CrearConexion();
-            var rows = connection.Query<dynamic>(
-                "ObtenerNecesidadesPublicacion",
-                new { IdPublicacion = idPublicacion },
-                commandType: CommandType.StoredProcedure).ToList();
-
-            return rows.Select(row => new NecesidadPublicacion
+            try
             {
-                IdNecesidad = Convert.ToInt32(row.IdNecesidad),
-                Categoria = row.Categoria?.ToString() ?? string.Empty,
-                CantidadSolicitada = Convert.ToInt32(row.CantidadSolicitada),
-                CantidadRecibida = Convert.ToInt32(row.CantidadRecibida)
-            }).ToList();
+                using var connection = CrearConexion();
+                var rows = connection.Query<dynamic>(
+                    "ObtenerNecesidadesPublicacion",
+                    new { IdPublicacion = idPublicacion },
+                    commandType: CommandType.StoredProcedure).ToList();
+
+                return rows.Select(row => new NecesidadPublicacion
+                {
+                    IdNecesidad = Convert.ToInt32(row.IdNecesidad),
+                    Categoria = row.Categoria?.ToString() ?? string.Empty,
+                    CantidadSolicitada = Convert.ToInt32(row.CantidadSolicitada),
+                    CantidadRecibida = Convert.ToInt32(row.CantidadRecibida)
+                }).ToList();
+            }
+            catch (SqlException ex) when (
+                ex.Number == 208 || ex.Number == 2812 || ex.Message.Contains("PublicacionNecesidades", StringComparison.OrdinalIgnoreCase))
+            {
+                return new List<NecesidadPublicacion>();
+            }
         }
 
         public static ResultadoDonacionPublicacion RegistrarDonacionPublicacion(int usuarioId, int idPublicacion, int idNecesidad, int cantidad, string mensaje)
@@ -884,6 +924,16 @@ namespace ProgramacionXEfsi_Puente.Models
                 "RegistrarNecesidadesPublicacion",
                 new { IdPublicacion = idPublicacion, NecesidadesJson = necesidadesJson },
                 commandType: CommandType.StoredProcedure);
+
+            var insertadas = connection.Query<dynamic>(
+                "ObtenerNecesidadesPublicacion",
+                new { IdPublicacion = idPublicacion },
+                commandType: CommandType.StoredProcedure).ToList();
+
+            if (insertadas.Count == 0)
+            {
+                throw new InvalidOperationException("No se pudieron asociar las necesidades seleccionadas a la publicación.");
+            }
         }
 
         private static void AsegurarComentariosLanding()
@@ -961,6 +1011,98 @@ namespace ProgramacionXEfsi_Puente.Models
             return resultado > 0;
         }
 
+        public static bool ActualizarPerfilOrganizacion(
+            int id,
+            string nombre,
+            string email,
+            string telefono,
+            string descripcion,
+            string calle,
+            int numero,
+            string localidad,
+            int codigoPostal,
+            int idProvincia,
+            string? nuevaClave,
+            string? fotoPerfil = null)
+        {
+            using var connection = CrearConexion();
+
+            var telefonoNumerico = int.TryParse(telefono, out var tel) ? tel : 0;
+
+            try
+            {
+                var resultado = connection.ExecuteScalar<int>(
+                    "ActualizarPerfilOrganizacion",
+                    new
+                    {
+                        Id = id,
+                        Nombre = nombre,
+                        Mail = email,
+                        Telefono = telefonoNumerico,
+                        RedSocial = descripcion,
+                        UbicacionCalle = calle,
+                        UbicacionNumero = numero,
+                        UbicacionLocalidad = localidad,
+                        UbicacionCodigoPostal = codigoPostal,
+                        IdProvincia = idProvincia,
+                        NuevaClave = nuevaClave,
+                        FotoPerfil = fotoPerfil
+                    },
+                    commandType: CommandType.StoredProcedure);
+
+                return resultado > 0;
+            }
+            catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208)
+            {
+                if (connection.State != ConnectionState.Open)
+                {
+                    connection.Open();
+                }
+
+                var duplicado = connection.ExecuteScalar<int>(
+                    "SELECT COUNT(1) FROM dbo.Organizaciones WHERE Mail = @Mail AND Id <> @Id",
+                    new { Mail = email, Id = id });
+
+                if (duplicado > 0)
+                {
+                    return false;
+                }
+
+                connection.Execute(
+                    @"UPDATE dbo.Organizaciones
+                      SET Nombre = @Nombre,
+                          Mail = @Mail,
+                          Telefono = @Telefono,
+                          RedSocial = @RedSocial,
+                          UbicacionCalle = @UbicacionCalle,
+                          UbicacionNumero = @UbicacionNumero,
+                          UbicacionLocalidad = @UbicacionLocalidad,
+                          UbicacionCodigoPostal = @UbicacionCodigoPostal,
+                          IdProvincia = @IdProvincia,
+                          Contraseña = CASE WHEN @NuevaClave IS NULL OR LTRIM(RTRIM(@NuevaClave)) = ''
+                                            THEN Contraseña ELSE @NuevaClave END,
+                          FotoPerfil = CASE WHEN @FotoPerfil IS NULL OR LTRIM(RTRIM(@FotoPerfil)) = ''
+                                            THEN FotoPerfil ELSE @FotoPerfil END
+                      WHERE Id = @Id",
+                    new
+                    {
+                        Id = id,
+                        Nombre = nombre,
+                        Mail = email,
+                        Telefono = telefonoNumerico,
+                        RedSocial = descripcion,
+                        UbicacionCalle = calle,
+                        UbicacionNumero = numero,
+                        UbicacionLocalidad = localidad,
+                        UbicacionCodigoPostal = codigoPostal,
+                        IdProvincia = idProvincia,
+                        NuevaClave = nuevaClave
+                    });
+
+                return true;
+            }
+        }
+
         private static Publicacion CompletarProgresoPublicacion(Publicacion publicacion)
         {
             try
@@ -1004,6 +1146,69 @@ namespace ProgramacionXEfsi_Puente.Models
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
+        }
+
+        public static List<NecesidadPublicacion> ObtenerNecesidadesLegacyPublicacion(Publicacion publicacion, IEnumerable<string>? necesidadesOrganizacion)
+        {
+            var categorias = (publicacion?.Necesidades ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Concat(necesidadesOrganizacion ?? Enumerable.Empty<string>());
+
+            var resultado = new List<NecesidadPublicacion>();
+
+            foreach (var categoria in categorias.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    using var connection = CrearConexion();
+                    var idNecesidad = connection.QuerySingleOrDefault<int?>(
+                        "ObtenerNecesidadPorCategoria",
+                        new { Categoria = categoria.Trim() },
+                        commandType: CommandType.StoredProcedure);
+
+                    if (idNecesidad.HasValue)
+                    {
+                        resultado.Add(new NecesidadPublicacion
+                        {
+                            IdNecesidad = idNecesidad.Value,
+                            Categoria = categoria.Trim(),
+                            CantidadSolicitada = 1,
+                            CantidadRecibida = 0
+                        });
+                    }
+                }
+                catch (SqlException ex) when (ex.Number == 2812)
+                {
+                    continue;
+                }
+            }
+
+            return resultado;
+        }
+
+        public static List<Publicacion> ObtenerTodasPublicacionesPublicadas()
+        {
+            using var connection = CrearConexion();
+            var rows = connection.Query<dynamic>(
+                "ObtenerTodasPublicacionesPublicadas",
+                commandType: CommandType.StoredProcedure).ToList();
+
+            return rows.Select(row => CompletarProgresoPublicacion(new Publicacion
+            {
+                Id = Convert.ToInt32(row.Id),
+                IdOrganizacion = Convert.ToInt32(row.IdOrganizacion),
+                Titulo = row.Titulo?.ToString() ?? string.Empty,
+                TipoPropuesta = row.TipoPropuesta?.ToString() ?? string.Empty,
+                Descripcion = row.Descripcion?.ToString() ?? string.Empty,
+                Ubicacion = row.Ubicacion?.ToString() ?? string.Empty,
+                Necesidades = row.Necesidades?.ToString() ?? string.Empty,
+                CosasQueNecesitan = row.CosasQueNecesitan?.ToString() ?? string.Empty,
+                NombreOrganizacion = row.NombreOrganizacion?.ToString() ?? string.Empty,
+                ImagenUrl = row.ImagenUrl?.ToString(),
+                FechaAlta = row.FechaAlta is DateTime fecha ? fecha : DateTime.Now,
+                FechaLimite = row.FechaLimite is DateTime limite ? limite : null
+            })).ToList();
         }
     }
 }

@@ -85,18 +85,30 @@ namespace ProgramacionXEfsi_Puente.Controllers
             }
 
             model.Id = usuarioId.Value;
+            var usuarioActual = BD.ObtenerUsuarioPorId(usuarioId.Value);
+
             model.NombreUsuario = model.NombreUsuario?.Trim() ?? string.Empty;
             model.Email = model.Email?.Trim() ?? string.Empty;
             model.Telefono = model.Telefono?.Trim() ?? string.Empty;
 
+            if (usuarioActual == null)
+            {
+                return RedirectToAction("Login", "Cuenta");
+            }
+
             if (string.IsNullOrWhiteSpace(model.NombreUsuario))
             {
-                ModelState.AddModelError("NombreUsuario", "El nombre de usuario es obligatorio.");
+                model.NombreUsuario = usuarioActual.NombreUsuario;
             }
 
             if (string.IsNullOrWhiteSpace(model.Email))
             {
-                ModelState.AddModelError("Email", "El correo electrónico es obligatorio.");
+                model.Email = usuarioActual.Email;
+            }
+
+            if (string.IsNullOrWhiteSpace(model.Telefono))
+            {
+                model.Telefono = usuarioActual.Telefono;
             }
 
             if (!string.IsNullOrEmpty(model.NuevaClave) || !string.IsNullOrEmpty(model.ConfirmarClave))
@@ -126,13 +138,11 @@ namespace ProgramacionXEfsi_Puente.Controllers
 
             if (!ModelState.IsValid)
             {
-                var actual = BD.ObtenerUsuarioPorId(usuarioId.Value);
-                model.FotoPerfil = actual?.FotoPerfil ?? model.FotoPerfil;
+                model.FotoPerfil = usuarioActual.FotoPerfil;
                 return View(model);
             }
 
-            var usuarioActual = BD.ObtenerUsuarioPorId(usuarioId.Value);
-            var fotoPerfil = usuarioActual?.FotoPerfil ?? string.Empty;
+            var fotoPerfil = usuarioActual.FotoPerfil;
 
             try
             {

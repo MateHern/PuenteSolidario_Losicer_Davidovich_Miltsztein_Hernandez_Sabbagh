@@ -58,7 +58,14 @@ public class DonarController : Controller
         ViewBag.OrganizacionId = organizacionSeleccionada.Id;
         ViewBag.Publicacion = publicacion;
         ViewBag.IdPublicacion = idPublicacion ?? publicacion?.Id ?? 0;
-        ViewBag.NecesidadesOrganizacion = BD.ObtenerNecesidadesOrganizacion(organizacionSeleccionada.Id);
+
+        var necesidadesOrganizacion = BD.ObtenerNecesidadesOrganizacion(organizacionSeleccionada.Id);
+        ViewBag.NecesidadesOrganizacion = necesidadesOrganizacion;
+
+        if (publicacion != null && publicacion.NecesidadesDetalle.Count == 0)
+        {
+            ViewBag.NecesidadesDisponibles = BD.ObtenerNecesidadesLegacyPublicacion(publicacion, necesidadesOrganizacion);
+        }
 
         return View();
     }
@@ -80,6 +87,36 @@ public class DonarController : Controller
             {
                 TempData["DonacionError"] = "Seleccioná una necesidad y una cantidad válida.";
                 return RedirectToAction("Index", "Donar", new { idOrganizacion, idPublicacion });
+            }
+
+            var publicacion = BD.ObtenerPublicacionPorId(idPublicacion);
+            if (publicacion != null)
+            {
+                var detalleExistente = publicacion.NecesidadesDetalle.Any(n => n.IdNecesidad == idNecesidad && n.Restante > 0);
+
+                if (!detalleExistente)
+                {
+                    var necesidadesDisponibles = BD.ObtenerNecesidadesLegacyPublicacion(publicacion, BD.ObtenerNecesidadesOrganizacion(idOrganizacion));
+                    var seleccionada = necesidadesDisponibles.FirstOrDefault(n => n.IdNecesidad == idNecesidad);
+
+                    if (seleccionada != null)
+                    {
+                        try
+                        {
+                            BD.RegistrarNecesidadesPublicacion(idPublicacion,
+                                new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+                                {
+                                    [seleccionada.Categoria] = seleccionada.CantidadSolicitada > 0
+                                        ? seleccionada.CantidadSolicitada
+                                        : 1
+                                });
+                        }
+                        catch
+                        {
+                            // El procedimiento almacenado también puede crear la fila legacy como respaldo.
+                        }
+                    }
+                }
             }
 
             var resultado = BD.RegistrarDonacionPublicacion(usuarioId.Value, idPublicacion, idNecesidad, cantidadNumerica, mensaje ?? string.Empty);

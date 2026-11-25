@@ -32,11 +32,14 @@
         </div>
     }
 
-    <div class="rounded-[30px] border border-[#E9E3DD] bg-[#F8F5F2] p-6 shadow-sm">
-        <h2 class="text-3xl font-black text-[#2F2A28]">¿Qué tipo de ayuda necesitás?</h2>
-        <p class="mt-3 text-lg text-[#544C47]">Subí tu voluntariado o tu pedido de donación para que la gente lo vea.</p>
+    <div class="overflow-hidden rounded-[34px] border border-[#FFE0CA] bg-white shadow-[0_20px_50px_rgba(74,55,41,0.10)]">
+        <div class="bg-gradient-to-r from-[#FF7341] via-[#FF9A63] to-[#FBCB6A] px-6 py-7 md:px-8">
+            <p class="text-xs font-black uppercase tracking-[0.22em] text-white/85">Nueva iniciativa</p>
+            <h2 class="mt-2 text-3xl font-black text-white md:text-4xl">¿Qué ayuda necesitás?</h2>
+            <p class="mt-2 max-w-2xl text-base font-medium text-white/90">Contale a la comunidad qué iniciativa querés impulsar y qué necesita para hacerse realidad.</p>
+        </div>
 
-        <form asp-action="CrearPublicacion" asp-controller="Ong" method="post" enctype="multipart/form-data" class="mt-8 space-y-6">
+        <form asp-action="CrearPublicacion" asp-controller="Ong" method="post" enctype="multipart/form-data" class="space-y-7 p-6 md:p-8">
             @Html.AntiForgeryToken()
 
             <div class="grid gap-6 md:grid-cols-3">
@@ -48,10 +51,8 @@
                 <div>
                     <label class="mb-2 block text-sm font-semibold text-[#3E3631]">Tipo de propuesta</label>
                     <select name="tipoDePropuesta" class="w-full rounded-xl border border-[#D9D1CA] bg-white px-4 py-3 text-sm text-[#2F2A28] outline-none transition focus:border-[#2F9D9D] focus:ring-2 focus:ring-[#CFEAEA]">
-                        <option value="PlacaHonder">PlacaHonder</option>
                         <option value="Donación">Donación</option>
                         <option value="Voluntariado">Voluntariado</option>
-                        <option value="Otro">Otro</option>
                     </select>
                 </div>
 
@@ -104,20 +105,24 @@
                 </div>
             </div>
 
-            <div class="rounded-[24px] border-[3px] border-[#E6B95E] bg-[#F3EAD9] p-8 text-center">
-                <div class="mb-4 flex justify-center">
-                    <div class="flex h-16 w-16 items-center justify-center rounded-full bg-[#5CC7C4] text-3xl font-bold text-white">☁</div>
+            <div class="rounded-[28px] border-2 border-dashed border-[#FFB38F] bg-gradient-to-br from-[#FFF8F3] via-[#FFFDF8] to-[#ECF9F7] p-8 text-center">
+                <div id="publicacionVistaPreviaContenedor" class="mx-auto mb-5 hidden h-64 max-w-2xl overflow-hidden rounded-2xl bg-white shadow-sm">
+                    <img id="publicacionVistaPrevia" alt="Vista previa de la imagen de la publicación" class="h-full w-full object-contain" />
                 </div>
-                <h3 class="text-3xl font-black text-[#2F2A28]">Subí imágenes de tu propuesta</h3>
-                <p class="mt-3 text-lg text-[#544C47]">JPG o PNG - Podés agregar más de una imagen</p>
 
-                <label class="mt-8 inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#5CC7C4] px-6 py-4 text-xl font-bold text-white shadow-sm transition hover:bg-[#46b3b0]">
-                    <span>+</span>
-                    <input type="file" name="imagen" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                <div id="publicacionSubidaIcono" class="mb-4 flex justify-center">
+                    <div class="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#FF7341] to-[#FFAB73] text-3xl font-bold text-white shadow-lg">☁</div>
+                </div>
+                <h3 class="text-3xl font-black text-[#2F2A28]">Subí una imagen de tu propuesta</h3>
+                <p class="mt-3 text-lg text-[#544C47]">JPG, PNG o WEBP</p>
+
+                <label class="mt-8 inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FF7341] px-6 py-4 text-xl font-bold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-[#EA6235]">
+                    <span id="publicacionBotonTexto">Elegir imagen</span>
+                    <input id="imagenPublicacion" type="file" name="imagen" accept="image/png,image/jpeg,image/webp" class="hidden" />
                 </label>
             </div>
 
-            <button type="submit" class="w-full rounded-xl bg-[#53C3C1] px-4 py-4 text-xl font-bold text-white shadow-sm transition hover:bg-[#46b3b0]">
+            <button type="submit" class="w-full rounded-2xl bg-gradient-to-r from-[#FF7341] to-[#FF9A63] px-4 py-4 text-xl font-black text-white shadow-[0_12px_28px_rgba(255,115,65,0.25)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_32px_rgba(255,115,65,0.32)]">
                 Crear publicación
             </button>
         </form>
@@ -170,4 +175,40 @@
             if (!checkbox.checked) cantidad.value = '';
         });
     });
+
+    const imagenPublicacion = document.getElementById('imagenPublicacion');
+    const publicacionVistaPrevia = document.getElementById('publicacionVistaPrevia');
+    const publicacionVistaPreviaContenedor = document.getElementById('publicacionVistaPreviaContenedor');
+    const publicacionSubidaIcono = document.getElementById('publicacionSubidaIcono');
+    const publicacionBotonTexto = document.getElementById('publicacionBotonTexto');
+    let publicacionPreviewUrl = null;
+
+    if (imagenPublicacion && publicacionVistaPrevia) {
+        imagenPublicacion.addEventListener('change', function () {
+            const archivo = imagenPublicacion.files && imagenPublicacion.files[0];
+
+            if (publicacionPreviewUrl) {
+                URL.revokeObjectURL(publicacionPreviewUrl);
+                publicacionPreviewUrl = null;
+            }
+
+            if (!archivo) {
+                publicacionVistaPrevia.removeAttribute('src');
+                publicacionVistaPreviaContenedor.classList.add('hidden');
+                publicacionSubidaIcono.classList.remove('hidden');
+                publicacionBotonTexto.textContent = 'Elegir imagen';
+                return;
+            }
+
+            publicacionPreviewUrl = URL.createObjectURL(archivo);
+            publicacionVistaPrevia.src = publicacionPreviewUrl;
+            publicacionVistaPreviaContenedor.classList.remove('hidden');
+            publicacionSubidaIcono.classList.add('hidden');
+            publicacionBotonTexto.textContent = 'Cambiar imagen';
+        });
+
+        window.addEventListener('beforeunload', function () {
+            if (publicacionPreviewUrl) URL.revokeObjectURL(publicacionPreviewUrl);
+        });
+    }
 </script>
