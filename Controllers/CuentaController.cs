@@ -82,6 +82,12 @@ namespace ProgramacionXEfsi_Puente.Controllers
                         HttpContext.Session.SetInt32("UsuarioId", usuario.Id);
                         HttpContext.Session.SetString("Rol", rolSesion);
                         HttpContext.Session.SetString("UsuarioNombre", usuario.Nombre ?? "Usuario");
+                        HttpContext.Session.SetString("UsuarioApellido", usuario.Apellido ?? "");
+                        HttpContext.Session.SetString("UsuarioEmail", usuario.Email ?? "");
+                        HttpContext.Session.SetString("UsuarioNombreUsuario", usuario.NombreUsuario ?? "");
+                        HttpContext.Session.SetString("UsuarioTelefono", usuario.Telefono ?? "");
+                        HttpContext.Session.SetString("UsuarioRedSocial", usuario.RedSocial ?? "");
+                        HttpContext.Session.SetString("UsuarioFotoPerfil", usuario.FotoPerfil ?? "");
 
                         if (string.Equals(rolSesion, "Admin", StringComparison.OrdinalIgnoreCase))
                         {
@@ -106,6 +112,12 @@ namespace ProgramacionXEfsi_Puente.Controllers
                         HttpContext.Session.SetInt32("OngId", ong.Id);
                         HttpContext.Session.SetString("Rol", "Ong");
                         HttpContext.Session.SetString("OngNombre", ong.Nombre ?? "ONG");
+                        HttpContext.Session.SetString("OngEmail", ong.Email ?? "");
+                        HttpContext.Session.SetString("OngTelefono", ong.Telefono ?? "");
+                        HttpContext.Session.SetString("OngDireccion", ong.Direccion ?? "");
+                        HttpContext.Session.SetString("OngBarrio", ong.Barrio ?? "");
+                        HttpContext.Session.SetString("OngDescripcion", ong.Descripcion ?? "");
+                        HttpContext.Session.SetString("OngNecesidades", ong.Necesidades ?? "");
                         return RedirectToAction("Index", "Home");
                     }
                 }

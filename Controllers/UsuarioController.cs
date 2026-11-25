@@ -1,3 +1,4 @@
+using System.Data.SqlClient;
 using Microsoft.AspNetCore.Mvc;
 using ProgramacionXEfsi_Puente.Models;
 
@@ -5,6 +6,13 @@ namespace ProgramacionXEfsi_Puente.Controllers
 {
     public class UsuarioController : Controller
     {
+        private readonly ILogger<UsuarioController> _logger;
+
+        public UsuarioController(ILogger<UsuarioController> logger)
+        {
+            _logger = logger;
+        }
+
         [RequireRole("Usuario")]
         public IActionResult Perfil()
         {
@@ -21,6 +29,20 @@ namespace ProgramacionXEfsi_Puente.Controllers
             {
                 return RedirectToAction("Login", "Cuenta");
             }
+
+            var nombreSesion = HttpContext.Session.GetString("UsuarioNombre");
+            var apellidoSesion = HttpContext.Session.GetString("UsuarioApellido");
+            var nombreUsuarioSesion = HttpContext.Session.GetString("UsuarioNombreUsuario");
+            var emailSesion = HttpContext.Session.GetString("UsuarioEmail");
+            var telefonoSesion = HttpContext.Session.GetString("UsuarioTelefono");
+            var redSocialSesion = HttpContext.Session.GetString("UsuarioRedSocial");
+
+            usuario.Nombre = !string.IsNullOrWhiteSpace(nombreSesion) ? nombreSesion : usuario.Nombre;
+            usuario.Apellido = !string.IsNullOrWhiteSpace(apellidoSesion) ? apellidoSesion : usuario.Apellido;
+            usuario.NombreUsuario = !string.IsNullOrWhiteSpace(nombreUsuarioSesion) ? nombreUsuarioSesion : usuario.NombreUsuario;
+            usuario.Email = !string.IsNullOrWhiteSpace(emailSesion) ? emailSesion : usuario.Email;
+            usuario.Telefono = !string.IsNullOrWhiteSpace(telefonoSesion) ? telefonoSesion : usuario.Telefono;
+            usuario.RedSocial = !string.IsNullOrWhiteSpace(redSocialSesion) ? redSocialSesion : usuario.RedSocial;
 
             return View(usuario);
         }
@@ -54,7 +76,7 @@ namespace ProgramacionXEfsi_Puente.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [RequireRole("Usuario")]
-        public IActionResult Editar(EditarPerfilInput model, IFormFile? foto)
+        public async Task<IActionResult> Editar(EditarPerfilInput model, IFormFile? foto)
         {
             var usuarioId = HttpContext.Session.GetInt32("UsuarioId");
             if (!usuarioId.HasValue)
@@ -112,34 +134,71 @@ namespace ProgramacionXEfsi_Puente.Controllers
             var usuarioActual = BD.ObtenerUsuarioPorId(usuarioId.Value);
             var fotoPerfil = usuarioActual?.FotoPerfil ?? string.Empty;
 
-            if (foto != null && foto.Length > 0)
-            {
-                var carpeta = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "perfiles");
-                Directory.CreateDirectory(carpeta);
-                var extension = Path.GetExtension(foto.FileName).ToLowerInvariant();
-                var nombreArchivo = $"{Guid.NewGuid():N}{extension}";
-                var rutaCompleta = Path.Combine(carpeta, nombreArchivo);
-
-                using var stream = new FileStream(rutaCompleta, FileMode.Create);
-                foto.CopyTo(stream);
-                fotoPerfil = $"/uploads/perfiles/{nombreArchivo}";
-            }
-
             try
             {
+                if (foto != null && foto.Length > 0)
+                {
+                    var carpeta = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "perfiles");
+                    Directory.CreateDirectory(carpeta);
+                    var extension = Path.GetExtension(foto.FileName).ToLowerInvariant();
+                    var nombreArchivo = $"{Guid.NewGuid():N}{extension}";
+                    var rutaCompleta = Path.Combine(carpeta, nombreArchivo);
+
+                    using var stream = new FileStream(rutaCompleta, FileMode.Create);
+                    await foto.CopyToAsync(stream);
+                    fotoPerfil = $"/uploads/perfiles/{nombreArchivo}";
+                }
+
                 if (BD.ActualizarPerfilUsuario(usuarioId.Value, model.NombreUsuario, model.Email,
                     model.Telefono, model.NuevaClave, fotoPerfil))
                 {
                     HttpContext.Session.SetString("UsuarioNombre", usuarioActual?.Nombre ?? "Usuario");
+                    HttpContext.Session.SetString("UsuarioNombreUsuario", model.NombreUsuario);
+                    HttpContext.Session.SetString("UsuarioEmail", model.Email);
+                    HttpContext.Session.SetString("UsuarioTelefono", model.Telefono);
+                    HttpContext.Session.SetString("UsuarioFotoPerfil", fotoPerfil);
                     TempData["OkPerfil"] = "Perfil actualizado correctamente.";
                     return RedirectToAction("Perfil");
                 }
 
-                ModelState.AddModelError(string.Empty, "No se pudo actualizar el perfil. El correo o nombre de usuario ya puede estar en uso.");
+                ModelState.AddModelError(string.Empty,
+                    "No se pudo actualizar el perfil: el correo electrónico o el nombre de usuario ya están registrados por otra cuenta.");
             }
-            catch (Exception)
+            catch (SqlException ex)
             {
-                ModelState.AddModelError(string.Empty, "Ocurrió un error al guardar los cambios.");
+                _logger.LogError(ex,
+                    "Error SQL al actualizar el perfil del usuario {UsuarioId}. SQL {SqlNumber}: {SqlMessage}",
+                    usuarioId.Value, ex.Number, ex.Message);
+
+                ModelState.AddModelError(string.Empty,
+                    $"Error de base de datos al actualizar el perfil (SQL {ex.Number}): {ex.Message}");
+            }
+            catch (IOException ex)
+            {
+                _logger.LogError(ex,
+                    "Error al guardar la foto del perfil del usuario {UsuarioId}: {Mensaje}",
+                    usuarioId.Value, ex.Message);
+
+                ModelState.AddModelError(string.Empty,
+                    $"No se pudo guardar la foto de perfil: {ex.Message}");
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogError(ex,
+                    "Sin permisos para guardar la foto del usuario {UsuarioId}: {Mensaje}",
+                    usuarioId.Value, ex.Message);
+
+                ModelState.AddModelError(string.Empty,
+                    $"Sin permisos para guardar la foto de perfil: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "Error inesperado al actualizar el perfil del usuario {UsuarioId}: {Tipo}: {Mensaje}",
+                    usuarioId.Value, ex.GetType().Name, ex.Message);
+
+                ModelState.AddModelError(string.Empty,
+                    $"Error inesperado ({ex.GetType().Name}): {ex.Message}");
             }
 
             model.FotoPerfil = fotoPerfil;

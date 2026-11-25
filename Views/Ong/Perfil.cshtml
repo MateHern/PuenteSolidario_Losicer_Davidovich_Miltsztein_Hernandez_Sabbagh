@@ -57,6 +57,8 @@
                     <div class="rounded-2xl bg-[#faf7f4] p-4 ring-1 ring-[#f0e8e2]"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#8d7d72]">Teléfono</p><p class="mt-2 text-lg font-bold text-[#1f1f1f]">@(string.IsNullOrWhiteSpace(Model.Telefono) ? "No informado" : Model.Telefono)</p></div>
                     <div class="rounded-2xl bg-[#faf7f4] p-4 ring-1 ring-[#f0e8e2]"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#8d7d72]">Email</p><p class="mt-2 text-lg font-bold text-[#1f1f1f]">@email</p></div>
                     <div class="rounded-2xl bg-[#faf7f4] p-4 ring-1 ring-[#f0e8e2]"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#8d7d72]">Ubicación</p><p class="mt-2 text-lg font-bold text-[#1f1f1f]">@($"{Model.Direccion} {Model.Barrio}".Trim())</p></div>
+                    <div class="rounded-2xl bg-[#faf7f4] p-4 ring-1 ring-[#f0e8e2] md:col-span-2"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#8d7d72]">Descripción</p><p class="mt-2 text-lg font-bold text-[#1f1f1f]">@(string.IsNullOrWhiteSpace(Model.Descripcion) ? "No informada" : Model.Descripcion)</p></div>
+                    <div class="rounded-2xl bg-[#faf7f4] p-4 ring-1 ring-[#f0e8e2] md:col-span-2"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#8d7d72]">Necesidades</p><p class="mt-2 text-lg font-bold text-[#1f1f1f]">@(string.IsNullOrWhiteSpace(Model.Necesidades) ? "No informadas" : Model.Necesidades)</p></div>
                 </div>
             </section>
 

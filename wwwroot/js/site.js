@@ -19,4 +19,31 @@ document.addEventListener('DOMContentLoaded', () => {
       mobileNav.classList.toggle('hidden');
     });
   }
+
+  const commentRatings = document.querySelectorAll('.comment-rating');
+
+  commentRatings.forEach((rating) => {
+    const hiddenRating = rating.querySelector('input[name="calificacion"]');
+    const stars = Array.from(rating.querySelectorAll('.comment-star'));
+
+    const pintarEstrellas = (cantidad) => {
+      stars.forEach((star) => {
+        const valor = Number(star.dataset.rating);
+        star.classList.toggle('is-active', valor <= cantidad);
+        star.setAttribute('aria-checked', valor === cantidad ? 'true' : 'false');
+      });
+
+      if (hiddenRating) {
+        hiddenRating.value = String(cantidad);
+      }
+    };
+
+    stars.forEach((star) => {
+      star.addEventListener('click', () => {
+        pintarEstrellas(Number(star.dataset.rating));
+      });
+    });
+
+    pintarEstrellas(hiddenRating ? Number(hiddenRating.value) : 5);
+  });
 });

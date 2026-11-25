@@ -5,6 +5,13 @@ namespace ProgramacionXEfsi_Puente.Controllers
 {
     public class OngController : Controller
     {
+        private readonly ILogger<OngController> _logger;
+
+        public OngController(ILogger<OngController> logger)
+        {
+            _logger = logger;
+        }
+
         [RequireRole("Ong")]
         public IActionResult Dashboard()
         {
@@ -22,6 +29,7 @@ namespace ProgramacionXEfsi_Puente.Controllers
                         .Distinct(StringComparer.OrdinalIgnoreCase);
 
                     ViewBag.UbicacionOrganizacion = string.Join(", ", partesUbicacion);
+                    ViewBag.NecesidadesPermitidas = BD.ObtenerNecesidadesOrganizacion(ongId.Value);
                 }
             }
 
@@ -104,25 +112,35 @@ namespace ProgramacionXEfsi_Puente.Controllers
             try
             {
                 var publicacionId = BD.RegistrarPublicacion(ongId.Value, nombreDelPedido.Trim(), tipoDePropuesta.Trim(), descripcion.Trim(), necesidadesTexto, cosasQueNecesitan?.Trim() ?? string.Empty, fechaLimite, imagenUrl);
-                if (publicacionId > 0)
-                {
-                    if (cantidades != null)
-                    {
-                        BD.RegistrarNecesidadesPublicacion(publicacionId, necesidadesCantidad);
-                    }
-
-                    TempData["OkPublicacion"] = "Publicación creada correctamente.";
-                    return RedirectToAction("Index", "Catalogo");
-                }
-                else
+                if (publicacionId <= 0)
                 {
                     TempData["ErrorPublicacion"] = "No se pudo crear la publicación. Revisá los datos e intentá nuevamente.";
                     return RedirectToAction("Dashboard");
                 }
+
+                if (necesidadesCantidad.Count > 0)
+                {
+                    try
+                    {
+                        BD.RegistrarNecesidadesPublicacion(publicacionId, necesidadesCantidad);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex,
+                            "La publicación {PublicacionId} se creó, pero no se pudieron registrar sus cantidades.",
+                            publicacionId);
+                        TempData["OkPublicacion"] = "La publicación fue creada. No se pudieron guardar las cantidades de algunas necesidades; podés revisarlas nuevamente.";
+                        return RedirectToAction("Index", "Catalogo");
+                    }
+                }
+
+                TempData["OkPublicacion"] = "Publicación creada correctamente.";
+                return RedirectToAction("Index", "Catalogo");
             }
-            catch
+            catch (Exception ex)
             {
-                TempData["ErrorPublicacion"] = "No se pudo crear la publicación. Revisá los datos e intentá nuevamente.";
+                _logger.LogError(ex, "Error al crear una publicación para la ONG {OngId}: {Mensaje}", ongId.Value, ex.Message);
+                TempData["ErrorPublicacion"] = $"No se pudo crear la publicación: {ex.Message}";
                 return RedirectToAction("Dashboard");
             }
         }
@@ -142,6 +160,22 @@ namespace ProgramacionXEfsi_Puente.Controllers
             {
                 return RedirectToAction("Login", "Cuenta");
             }
+
+            var nombreSesion = HttpContext.Session.GetString("OngNombre");
+            var emailSesion = HttpContext.Session.GetString("OngEmail");
+            var telefonoSesion = HttpContext.Session.GetString("OngTelefono");
+            var direccionSesion = HttpContext.Session.GetString("OngDireccion");
+            var barrioSesion = HttpContext.Session.GetString("OngBarrio");
+            var descripcionSesion = HttpContext.Session.GetString("OngDescripcion");
+            var necesidadesSesion = HttpContext.Session.GetString("OngNecesidades");
+
+            organizacion.Nombre = !string.IsNullOrWhiteSpace(nombreSesion) ? nombreSesion : organizacion.Nombre;
+            organizacion.Email = !string.IsNullOrWhiteSpace(emailSesion) ? emailSesion : organizacion.Email;
+            organizacion.Telefono = !string.IsNullOrWhiteSpace(telefonoSesion) ? telefonoSesion : organizacion.Telefono;
+            organizacion.Direccion = !string.IsNullOrWhiteSpace(direccionSesion) ? direccionSesion : organizacion.Direccion;
+            organizacion.Barrio = !string.IsNullOrWhiteSpace(barrioSesion) ? barrioSesion : organizacion.Barrio;
+            organizacion.Descripcion = !string.IsNullOrWhiteSpace(descripcionSesion) ? descripcionSesion : organizacion.Descripcion;
+            organizacion.Necesidades = !string.IsNullOrWhiteSpace(necesidadesSesion) ? necesidadesSesion : organizacion.Necesidades;
 
             var donaciones = BD.ObtenerDonacionesRecibidasPorOrganizacion(ongId.Value);
             ViewBag.DonacionesRecibidas = donaciones;

@@ -27,33 +27,21 @@ public class HomeController : Controller
             if (string.Equals(rol, "Usuario", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(rol, "Admin", StringComparison.OrdinalIgnoreCase))
             {
-                var usuarioId = HttpContext.Session.GetInt32("UsuarioId");
-                if (usuarioId.HasValue)
-                {
-                    var usuario = BD.ObtenerUsuarioPorId(usuarioId.Value);
-                    ViewBag.UsuarioNombre = usuario?.Nombre ?? HttpContext.Session.GetString("UsuarioNombre") ?? "Usuario";
-                    ViewBag.UsuarioEmail = usuario?.Email ?? "";
-                }
-                else
-                {
-                    ViewBag.UsuarioNombre = HttpContext.Session.GetString("UsuarioNombre") ?? "Usuario";
-                    ViewBag.UsuarioEmail = "";
-                }
+                ViewBag.UsuarioNombre = HttpContext.Session.GetString("UsuarioNombre") ?? "Usuario";
+                ViewBag.UsuarioApellido = HttpContext.Session.GetString("UsuarioApellido") ?? "";
+                ViewBag.UsuarioEmail = HttpContext.Session.GetString("UsuarioEmail") ?? "";
+                ViewBag.UsuarioTelefono = HttpContext.Session.GetString("UsuarioTelefono") ?? "";
+                ViewBag.UsuarioRedSocial = HttpContext.Session.GetString("UsuarioRedSocial") ?? "";
             }
             else if (string.Equals(rol, "Ong", StringComparison.OrdinalIgnoreCase))
             {
-                var ongId = HttpContext.Session.GetInt32("OngId");
-                if (ongId.HasValue)
-                {
-                    var ong = BD.ObtenerOrganizacionPorId(ongId.Value);
-                    ViewBag.UsuarioNombre = ong?.Nombre ?? HttpContext.Session.GetString("OngNombre") ?? "ONG";
-                    ViewBag.UsuarioEmail = "";
-                }
-                else
-                {
-                    ViewBag.UsuarioNombre = HttpContext.Session.GetString("OngNombre") ?? "ONG";
-                    ViewBag.UsuarioEmail = "";
-                }
+                ViewBag.UsuarioNombre = HttpContext.Session.GetString("OngNombre") ?? "ONG";
+                ViewBag.UsuarioEmail = HttpContext.Session.GetString("OngEmail") ?? "";
+                ViewBag.UsuarioTelefono = HttpContext.Session.GetString("OngTelefono") ?? "";
+                ViewBag.OngDescripcion = HttpContext.Session.GetString("OngDescripcion") ?? "";
+                ViewBag.OngDireccion = HttpContext.Session.GetString("OngDireccion") ?? "";
+                ViewBag.OngBarrio = HttpContext.Session.GetString("OngBarrio") ?? "";
+                ViewBag.OngNecesidades = HttpContext.Session.GetString("OngNecesidades") ?? "";
             }
         }
 
@@ -69,7 +57,7 @@ public class HomeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult AgregarComentario(string texto)
+    public IActionResult AgregarComentario(string texto, int calificacion)
     {
         var rol = HttpContext.Session.GetString("Rol") ?? string.Empty;
         var puedeComentar = string.Equals(rol, "Usuario", StringComparison.OrdinalIgnoreCase)
@@ -86,13 +74,19 @@ public class HomeController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        if (calificacion < 1 || calificacion > 5)
+        {
+            TempData["ComentarioError"] = "La calificación debe estar entre 1 y 5.";
+            return RedirectToAction(nameof(Index));
+        }
+
         var nombre = string.Equals(rol, "Ong", StringComparison.OrdinalIgnoreCase)
             ? HttpContext.Session.GetString("OngNombre") ?? "ONG"
             : HttpContext.Session.GetString("UsuarioNombre") ?? "Usuario";
 
         try
         {
-            BD.AgregarComentarioLanding(nombre, rol, texto.Trim());
+            BD.AgregarComentarioLanding(nombre, rol, texto.Trim(), calificacion);
             TempData["ComentarioExito"] = "Tu comentario fue publicado.";
         }
         catch (Exception ex)

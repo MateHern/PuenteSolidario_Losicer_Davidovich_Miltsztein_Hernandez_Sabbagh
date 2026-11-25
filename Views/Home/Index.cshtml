@@ -13,7 +13,7 @@
         <div class="mx-auto grid max-w-7xl items-center gap-10 px-6 py-12 lg:grid-cols-[1.2fr_0.8fr] lg:px-10 lg:py-16">
             <div>
                 <p class="mb-4 text-sm font-extrabold uppercase tracking-[0.22em] text-[#FF7341]">Bienvenido/a</p>
-                <h1 class="max-w-xl text-4xl font-black leading-tight text-[#3F322B] md:text-5xl">@nombre</h1>
+                <h1 class="max-w-xl text-4xl font-black leading-tight text-[#3F322B] md:text-5xl">Hola @nombre</h1>
                 <p class="mt-4 max-w-lg text-base leading-7 text-[#5B4E46] md:text-lg">Tu espacio de acción solidaria está listo para publicar necesidades y seguir conectando con personas que quieren aportar.</p>
 
                 <div class="mt-8 flex flex-wrap items-center gap-4">
@@ -30,14 +30,14 @@
                 <div class="rounded-[30px] bg-white p-5 shadow-sm ring-1 ring-[#E9DED2]">
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="rounded-[24px] bg-[#FFF8EA] p-5">
-                            <p class="text-sm font-extrabold uppercase tracking-[0.18em] text-[#FF7341]">Publicaciones</p>
-                            <h3 class="mt-3 text-3xl font-black text-[#3F322B]">Activas</h3>
-                            <p class="mt-2 text-sm text-[#5B4E46]">Conectá tu causa con ayuda real.</p>
+                            <p class="text-sm font-extrabold uppercase tracking-[0.18em] text-[#FF7341]">Donaciones</p>
+                            <h3 class="mt-3 text-3xl font-black text-[#3F322B]">15.400</h3>
+                            <p class="mt-2 text-sm text-[#5B4E46]">aportes concretos del mes</p>
                         </div>
                         <div class="rounded-[24px] bg-[#E7F7F5] p-5">
-                            <p class="text-sm font-extrabold uppercase tracking-[0.18em] text-[#FF7341]">Voluntariado</p>
-                            <h3 class="mt-3 text-3xl font-black text-[#3F322B]">Disponible</h3>
-                            <p class="mt-2 text-sm text-[#5B4E46]">Sumá apoyo humano y concreto.</p>
+                            <p class="text-sm font-extrabold uppercase tracking-[0.18em] text-[#FF7341]">Personas</p>
+                            <h3 class="mt-3 text-3xl font-black text-[#3F322B]">8.200</h3>
+                            <p class="mt-2 text-sm text-[#5B4E46]">beneficiadas</p>
                         </div>
                     </div>
                 </div>
@@ -83,7 +83,7 @@ else
                 @if (isLoggedIn)
                 {
                     <p class="mb-4 text-sm font-extrabold uppercase tracking-[0.22em] text-[#FF7341]">Bienvenido/a</p>
-                    <h1 class="max-w-xl text-4xl font-black leading-tight text-[#3F322B] md:text-5xl">@nombre</h1>
+                    <h1 class="max-w-xl text-4xl font-black leading-tight text-[#3F322B] md:text-5xl">Hola @nombre</h1>
                     <p class="mt-4 max-w-lg text-base leading-7 text-[#5B4E46] md:text-lg">Tu espacio de acción solidaria está listo para seguir apoyando causas reales.</p>
                 }
                 else
@@ -192,6 +192,21 @@ else
             </div>
             <label for="textoComentario" class="comment-label">Contanos tu experiencia</label>
             <textarea id="textoComentario" name="texto" maxlength="500" rows="4" class="comment-textarea" placeholder="Escribí tu comentario..."></textarea>
+            <label class="comment-label">Calificación</label>
+            <div class="comment-rating" role="radiogroup" aria-label="Calificación de 1 a 5 estrellas">
+                <input type="hidden" id="calificacionComentario" name="calificacion" value="5" />
+                @for (var estrella = 1; estrella <= 5; estrella++)
+                {
+                    <button type="button"
+                            class="comment-star is-active"
+                            data-rating="@estrella"
+                            role="radio"
+                            aria-checked="@(estrella == 5 ? "true" : "false")"
+                            aria-label="@estrella estrella@(estrella == 1 ? "" : "s")">
+                        ★
+                    </button>
+                }
+            </div>
             <div class="comment-form-footer">
                 <small>Máximo 500 caracteres</small>
                 <button type="submit" class="comment-submit">Publicar comentario</button>
@@ -231,11 +246,18 @@ else
             foreach (var comentario in comentarios)
             {
                 var inicial = comentario.Nombre.Length > 0 ? comentario.Nombre.Substring(0, 1).ToUpperInvariant() : "U";
+                var calificacion = comentario.Calificacion < 1 ? 1 : (comentario.Calificacion > 5 ? 5 : comentario.Calificacion);
                 <article class="community-comment">
                     <div class="community-avatar">@inicial</div>
                     <div>
                         <div class="community-comment-name">@comentario.Nombre</div>
                         <div class="community-role">@(string.Equals(comentario.Rol, "Ong", StringComparison.OrdinalIgnoreCase) ? "Organización" : "Usuario")</div>
+                        <div class="community-stars" aria-label="@calificacion de 5 estrellas">
+                            @for (var estrella = 1; estrella <= 5; estrella++)
+                            {
+                                @(estrella <= calificacion ? "★" : "☆")
+                            }
+                        </div>
                         <p>@comentario.Texto</p>
                     </div>
                 </article>

@@ -906,7 +906,8 @@ namespace ProgramacionXEfsi_Puente.Models
                     Nombre = row.Nombre?.ToString() ?? "Usuario",
                     Rol = row.Rol?.ToString() ?? "Usuario",
                     Texto = row.Texto?.ToString() ?? string.Empty,
-                    FechaAlta = Convert.ToDateTime(row.FechaAlta)
+                    FechaAlta = Convert.ToDateTime(row.FechaAlta),
+                    Calificacion = Convert.ToInt32(row.Calificacion)
                 }).ToList();
             }
             catch (SqlException ex) when (
@@ -920,12 +921,13 @@ namespace ProgramacionXEfsi_Puente.Models
             }
         }
 
-        public static void AgregarComentarioLanding(string nombre, string rol, string texto)
+        public static void AgregarComentarioLanding(string nombre, string rol, string texto, int calificacion)
         {
             var nombreSeguro = nombre?.Trim();
             var textoSeguro = texto?.Trim();
 
-            if (string.IsNullOrWhiteSpace(nombreSeguro)
+            if (calificacion < 1 || calificacion > 5
+                || string.IsNullOrWhiteSpace(nombreSeguro)
                 || string.IsNullOrWhiteSpace(textoSeguro)
                 || textoSeguro.Length > 500)
             {
@@ -935,7 +937,7 @@ namespace ProgramacionXEfsi_Puente.Models
             using var connection = CrearConexion();
             connection.Execute(
                 "AgregarComentarioLanding",
-                new { Nombre = nombreSeguro, Rol = rol, Texto = textoSeguro },
+                new { Nombre = nombreSeguro, Rol = rol, Texto = textoSeguro, Calificacion = calificacion },
                 commandType: CommandType.StoredProcedure);
         }
 
@@ -982,6 +984,26 @@ namespace ProgramacionXEfsi_Puente.Models
 
             return publicacion.PorcentajeGeneral >= 100
                 && publicacion.NecesidadesDetalle.All(necesidad => necesidad.Restante <= 0);
+        }
+
+        public static List<string> ObtenerNecesidadesOrganizacion(int idOrganizacion)
+        {
+            using var connection = CrearConexion();
+
+            var necesidades = connection.QueryFirstOrDefault<string>(
+                "ObtenerNecesidadesPorOrganizacion",
+                new { IdOrganizacion = idOrganizacion },
+                commandType: CommandType.StoredProcedure);
+
+            if (string.IsNullOrWhiteSpace(necesidades))
+            {
+                return new List<string>();
+            }
+
+            return necesidades
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
     }
 }

@@ -7,6 +7,7 @@
     var usuarioNombre = Context.Session.GetString("UsuarioNombre") ?? "Usuario";
     var ongNombre = Context.Session.GetString("OngNombre") ?? "ONG";
     var adminNombre = Context.Session.GetString("UsuarioNombre") ?? "Admin";
+    var usuarioFotoPerfil = Context.Session.GetString("UsuarioFotoPerfil") ?? "";
 }
 
 <!DOCTYPE html>
@@ -80,10 +81,17 @@
                 else
                 {
                     <div class="hidden items-center gap-3 rounded-full bg-[#F7F2ED] px-3 py-2 shadow-sm ring-1 ring-[#efe6df] md:flex">
-                        <div class="flex h-9 w-9 items-center justify-center rounded-full bg-[#3F322B] text-sm font-bold text-white">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 14c-4.418 0-8 2.239-8 5v1h16v-1c0-2.761-3.582-5-8-5Z" />
-                            </svg>
+                        <div class="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#3F322B] text-sm font-bold text-white">
+                            @if (isUsuario && !string.IsNullOrWhiteSpace(usuarioFotoPerfil))
+                            {
+                                <img src="@usuarioFotoPerfil" alt="Foto de perfil" class="h-full w-full object-cover" />
+                            }
+                            else
+                            {
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 14c-4.418 0-8 2.239-8 5v1h16v-1c0-2.761-3.582-5-8-5Z" />
+                                </svg>
+                            }
                         </div>
 
                         <div class="flex flex-col text-left">

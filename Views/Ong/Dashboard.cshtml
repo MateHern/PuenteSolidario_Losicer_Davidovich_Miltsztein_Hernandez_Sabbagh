@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Panel ONG";
     var ongNombre = Context.Session.GetString("OngNombre") ?? "ONG";
+    var necesidadesPermitidas = ViewBag.NecesidadesPermitidas as List<string> ?? new List<string>();
 }
 
 <div class="space-y-8 py-8">
@@ -79,7 +80,11 @@
                     <label class="mb-2 block text-sm font-semibold text-[#3E3631]">Necesidades solicitadas</label>
                     <div class="rounded-xl border border-[#D9D1CA] bg-white p-3">
                         <div class="grid gap-2 md:grid-cols-2">
-                            @foreach (var necesidad in new[] { "Alimentos", "Ropa", "Calzado", "Útiles escolares", "Medicamentos", "Frazadas y abrigo", "Muebles", "Artículos de higiene", "Juguetes", "Pañales y artículos de bebé", "Dinero" })
+                            @if (necesidadesPermitidas.Count == 0)
+                            {
+                                <p class="md:col-span-2 rounded-lg bg-[#F3F0EC] px-3 py-2 text-sm text-[#6F625D]">Esta ONG no tiene necesidades habilitadas para recibir donaciones.</p>
+                            }
+                            @foreach (var necesidad in necesidadesPermitidas)
                             {
                                 <div class="rounded-xl border border-transparent p-2 transition focus-within:border-[#CFEAEA] focus-within:bg-[#F8FCFB]">
                                     <label class="flex items-center gap-2 text-sm font-semibold text-[#2F2A28]">

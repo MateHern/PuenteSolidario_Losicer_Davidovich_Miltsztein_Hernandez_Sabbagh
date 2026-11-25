@@ -58,6 +58,7 @@ public class DonarController : Controller
         ViewBag.OrganizacionId = organizacionSeleccionada.Id;
         ViewBag.Publicacion = publicacion;
         ViewBag.IdPublicacion = idPublicacion ?? publicacion?.Id ?? 0;
+        ViewBag.NecesidadesOrganizacion = BD.ObtenerNecesidadesOrganizacion(organizacionSeleccionada.Id);
 
         return View();
     }
@@ -90,6 +91,19 @@ public class DonarController : Controller
         }
         else
         {
+            if (string.IsNullOrWhiteSpace(tipoAporte))
+            {
+                TempData["DonacionError"] = "Seleccioná una necesidad habilitada por la organización.";
+                return RedirectToAction("Index", "Donar", new { idOrganizacion, idPublicacion });
+            }
+
+            var necesidadesHabilitadas = BD.ObtenerNecesidadesOrganizacion(idOrganizacion);
+            if (!necesidadesHabilitadas.Contains(tipoAporte, StringComparer.OrdinalIgnoreCase))
+            {
+                TempData["DonacionError"] = "La necesidad seleccionada no está habilitada por esta organización.";
+                return RedirectToAction("Index", "Donar", new { idOrganizacion, idPublicacion });
+            }
+
             if (string.IsNullOrWhiteSpace(cantidad))
             {
                 TempData["DonacionError"] = "Ingresá la cantidad o el detalle del aporte.";
