@@ -73,7 +73,7 @@ public class DonarController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequireRole("Usuario")]
-    public IActionResult Submit(int idOrganizacion, int idPublicacion, int idNecesidad, int cantidadNumerica, string tipoAporte, string cantidad, string mensaje, bool donarAnonimamente)
+    public IActionResult Submit(int idOrganizacion, int idPublicacion, int idNecesidad, int cantidadNumerica, string tipoAporte, string cantidad, string mensaje)
     {
         var usuarioId = HttpContext.Session.GetInt32("UsuarioId");
         if (!usuarioId.HasValue)
@@ -150,12 +150,6 @@ public class DonarController : Controller
             BD.RegistrarDonacion(usuarioId.Value, idOrganizacion, tipoAporte, cantidad, mensaje ?? string.Empty);
         }
 
-        if (donarAnonimamente)
-        {
-            TempData["DonacionAnonimaExito"] = "Estás donando como anónimo.";
-        }
-
-        TempData["DonacionExito"] = "¡Gracias por tu donación!";
         return RedirectToAction("Gracias", "Donar");
     }
 

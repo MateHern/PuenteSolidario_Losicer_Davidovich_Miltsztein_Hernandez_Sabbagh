@@ -105,8 +105,8 @@ namespace ProgramacionXEfsi_Puente.Controllers
                     {
                         if (ong.EsAprobado == false)
                         {
-                            ModelState.AddModelError(string.Empty, "Su cuenta de ONG está pendiente de aprobación por un administrador.");
-                            return View(model);
+                            TempData["NombreOrganizacionPendiente"] = ong.Nombre;
+                            return RedirectToAction("PendienteAprobacion", "Auth");
                         }
 
                         HttpContext.Session.SetInt32("OngId", ong.Id);

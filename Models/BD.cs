@@ -35,7 +35,7 @@ namespace ProgramacionXEfsi_Puente.Models
                 Telefono = row.Telefono?.ToString() ?? string.Empty,
                 Descripcion = row.RedSocial ?? "La organización aún no agregó una descripción.",
                 Necesidades = row.Necesidades ?? "No especificado",
-                EsAprobado = row.Valida == true || row.Valida == 1,
+                EsAprobado = EsAprobado(row.Valida),
                 Email = row.Mail ?? string.Empty,
                 Clave = row.Contraseña ?? string.Empty,
                 Calle = row.UbicacionCalle ?? string.Empty,
@@ -1209,6 +1209,28 @@ namespace ProgramacionXEfsi_Puente.Models
                 FechaAlta = row.FechaAlta is DateTime fecha ? fecha : DateTime.Now,
                 FechaLimite = row.FechaLimite is DateTime limite ? limite : null
             })).ToList();
+        }
+
+        private static bool EsAprobado(dynamic valor)
+        {
+            if (valor == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                if (valor is bool valorBool)
+                {
+                    return valorBool;
+                }
+
+                return Convert.ToInt32(valor) == 1;
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 }

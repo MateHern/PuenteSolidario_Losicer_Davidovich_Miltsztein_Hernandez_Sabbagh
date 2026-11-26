@@ -7,6 +7,8 @@
     var esUsuario = string.Equals(rol, "Usuario", StringComparison.OrdinalIgnoreCase);
     var esOng = string.Equals(rol, "Ong", StringComparison.OrdinalIgnoreCase);
     var organizaciones = Model?.ToList() ?? new List<ProgramacionXEfsi_Puente.Models.Organizacion>();
+    var idOrganizacion = ViewBag.IdOrganizacion as int?;
+    var idPublicacion = ViewBag.IdPublicacion as int?;
     var organizacionesJson = JsonSerializer.Serialize(organizaciones, new JsonSerializerOptions
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
@@ -117,9 +119,18 @@
             <div class="px-5 pb-5">
             @if (esUsuario)
             {
-                <a href="/Donar" class="inline-flex w-full items-center justify-center rounded-2xl bg-gradient-to-r from-[#62C2B9] to-[#8FD9D2] px-4 py-3 text-base font-black text-[#3F322B] shadow-[0_10px_22px_rgba(98,194,185,0.20)] transition hover:-translate-y-0.5">
-                    Volver a la donación
-                </a>
+                @if (idPublicacion.HasValue)
+                {
+                    <a href="/Catalogo/Detalle/@idPublicacion" class="inline-flex w-full items-center justify-center rounded-2xl bg-gradient-to-r from-[#62C2B9] to-[#8FD9D2] px-4 py-3 text-base font-black text-[#3F322B] shadow-[0_10px_22px_rgba(98,194,185,0.20)] transition hover:-translate-y-0.5">
+                        ← Volver a la publicación
+                    </a>
+                }
+                else
+                {
+                    <a href="/Catalogo" class="inline-flex w-full items-center justify-center rounded-2xl bg-gradient-to-r from-[#62C2B9] to-[#8FD9D2] px-4 py-3 text-base font-black text-[#3F322B] shadow-[0_10px_22px_rgba(98,194,185,0.20)] transition hover:-translate-y-0.5">
+                        ← Volver al catálogo
+                    </a>
+                }
             }
             else if (esOng)
             {
@@ -200,7 +211,7 @@
             const coordenadas = await geocodificar(organizacion);
             if (!coordenadas) continue;
 
-            const popup = `<strong>${organizacion.nombre}</strong><br>${organizacion.ubicacionCompleta || ''}<br><a href="/Donar?idOrganizacion=${organizacion.id}">Quiero donar</a>`;
+            const popup = `<strong>${organizacion.nombre}</strong><br>${organizacion.ubicacionCompleta || ''}`;
             const iconoOrganizacion = L.divIcon({
                 className: '',
                 html: '<div class="marcador-org"></div>',

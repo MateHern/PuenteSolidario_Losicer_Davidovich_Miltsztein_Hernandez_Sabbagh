@@ -7,13 +7,16 @@ namespace ProgramacionXEfsi_Puente.Controllers;
 [AllowAnonymous]
 public class MapaController : Controller
 {
-    public IActionResult Index()
+    public IActionResult Index(int? idOrganizacion, int? idPublicacion)
     {
         try
         {
             var organizaciones = BD.ObtenerOrganizaciones()
                 .Where(organizacion => organizacion.EsAprobado)
                 .ToList();
+
+            ViewBag.IdOrganizacion = idOrganizacion;
+            ViewBag.IdPublicacion = idPublicacion;
 
             return View(organizaciones);
         }

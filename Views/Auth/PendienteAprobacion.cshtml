@@ -1,0 +1,34 @@
+@{
+    ViewData["Title"] = "Cuenta pendiente de aprobación";
+    var nombreOrganizacion = ViewBag.NombreOrganizacion as string;
+}
+
+<div class="flex min-h-[calc(100vh-220px)] items-center justify-center bg-[#FCFBF9] px-4 py-12">
+    <div class="w-full max-w-xl rounded-[28px] border border-[#E8D9C8] bg-white p-8 text-center shadow-[0_18px_45px_rgba(63,50,43,0.10)] md:p-12">
+        <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#FFF1E8] text-4xl">
+            ⏳
+        </div>
+
+        <p class="mt-6 text-sm font-black uppercase tracking-[0.18em] text-[#E69A63]">Solicitud registrada</p>
+        <h1 class="mt-3 text-3xl font-black text-[#3F322B]">Tu organización está pendiente de aprobación</h1>
+
+        @if (!string.IsNullOrWhiteSpace(nombreOrganizacion))
+        {
+            <p class="mt-4 text-lg font-bold text-[#3F322B]">@nombreOrganizacion</p>
+        }
+
+        <p class="mt-4 leading-relaxed text-[#64584F]">
+            Un administrador deberá revisar y aprobar tu cuenta antes de que puedas acceder al panel de ONG.
+            Podrás volver a intentar iniciar sesión cuando la aprobación esté lista.
+        </p>
+
+        <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <a href="/Cuenta/Login" class="inline-flex items-center justify-center rounded-2xl bg-[#62C2B9] px-6 py-3 font-black text-[#3F322B] transition hover:bg-[#55B4AC]">
+                Volver al inicio de sesión
+            </a>
+            <a href="/" class="inline-flex items-center justify-center rounded-2xl border border-[#D9D1CA] bg-white px-6 py-3 font-black text-[#3F322B] transition hover:bg-[#F8F5F2]">
+                Ir al inicio
+            </a>
+        </div>
+    </div>
+</div>

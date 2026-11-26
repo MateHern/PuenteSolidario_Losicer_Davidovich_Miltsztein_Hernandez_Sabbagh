@@ -84,8 +84,16 @@ public class AuthController : Controller
 
         BD.RegistrarNecesidadesOrganizacion(idOrganizacion, necesidades);
 
+        TempData["NombreOrganizacionPendiente"] = nombrePublico.Trim();
         TempData["RegistroExito"] = "Tu solicitud de ONG fue enviada y queda pendiente de aprobación por un administrador.";
-        return RedirectToAction("Login", "Cuenta");
+        return RedirectToAction("PendienteAprobacion", "Auth");
+    }
+
+    [HttpGet]
+    public IActionResult PendienteAprobacion()
+    {
+        ViewBag.NombreOrganizacion = TempData.Peek("NombreOrganizacionPendiente") as string;
+        return View();
     }
 
     [HttpGet]
