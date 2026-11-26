@@ -1,7 +1,5 @@
 using System.Data;
 using System.Data.SqlClient;
-using System.Globalization;
-using System.Text.RegularExpressions;
 using Dapper;
 
 namespace ProgramacionXEfsi_Puente.Models
@@ -691,8 +689,15 @@ namespace ProgramacionXEfsi_Puente.Models
             }
             catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208)
             {
-                var filas = connection.Query("SELECT Id, Nombre FROM dbo.Provincias ORDER BY Nombre");
-                return filas.ToDictionary(fila => (int)fila.Id, fila => (string)fila.Nombre);
+                var nombres = ObtenerProvincias();
+                var resultado = new Dictionary<int, string>();
+
+                for (var i = 0; i < nombres.Count; i++)
+                {
+                    resultado[i + 1] = nombres[i];
+                }
+
+                return resultado;
             }
         }
 
@@ -914,10 +919,11 @@ namespace ProgramacionXEfsi_Puente.Models
                 return;
             }
 
-            var necesidadesJson = System.Text.Json.JsonSerializer.Serialize(
-                cantidades
-                    .Where(x => !string.IsNullOrWhiteSpace(x.Key) && x.Value > 0)
-                    .Select(x => new { categoria = x.Key, cantidad = x.Value }));
+            var elementosJson = cantidades
+                .Where(x => !string.IsNullOrWhiteSpace(x.Key) && x.Value > 0)
+                .Select(x => "{\"categoria\":\"" + EscaparJson(x.Key) + "\",\"cantidad\":" + x.Value.ToString() + "}");
+
+            var necesidadesJson = "[" + string.Join(",", elementosJson) + "]";
 
             using var connection = CrearConexion();
             connection.Execute(
@@ -1054,52 +1060,7 @@ namespace ProgramacionXEfsi_Puente.Models
             }
             catch (SqlException ex) when (ex.Number == 2812 || ex.Number == 208)
             {
-                if (connection.State != ConnectionState.Open)
-                {
-                    connection.Open();
-                }
-
-                var duplicado = connection.ExecuteScalar<int>(
-                    "SELECT COUNT(1) FROM dbo.Organizaciones WHERE Mail = @Mail AND Id <> @Id",
-                    new { Mail = email, Id = id });
-
-                if (duplicado > 0)
-                {
-                    return false;
-                }
-
-                connection.Execute(
-                    @"UPDATE dbo.Organizaciones
-                      SET Nombre = @Nombre,
-                          Mail = @Mail,
-                          Telefono = @Telefono,
-                          RedSocial = @RedSocial,
-                          UbicacionCalle = @UbicacionCalle,
-                          UbicacionNumero = @UbicacionNumero,
-                          UbicacionLocalidad = @UbicacionLocalidad,
-                          UbicacionCodigoPostal = @UbicacionCodigoPostal,
-                          IdProvincia = @IdProvincia,
-                          Contraseña = CASE WHEN @NuevaClave IS NULL OR LTRIM(RTRIM(@NuevaClave)) = ''
-                                            THEN Contraseña ELSE @NuevaClave END,
-                          FotoPerfil = CASE WHEN @FotoPerfil IS NULL OR LTRIM(RTRIM(@FotoPerfil)) = ''
-                                            THEN FotoPerfil ELSE @FotoPerfil END
-                      WHERE Id = @Id",
-                    new
-                    {
-                        Id = id,
-                        Nombre = nombre,
-                        Mail = email,
-                        Telefono = telefonoNumerico,
-                        RedSocial = descripcion,
-                        UbicacionCalle = calle,
-                        UbicacionNumero = numero,
-                        UbicacionLocalidad = localidad,
-                        UbicacionCodigoPostal = codigoPostal,
-                        IdProvincia = idProvincia,
-                        NuevaClave = nuevaClave
-                    });
-
-                return true;
+                return false;
             }
         }
 
@@ -1231,6 +1192,16 @@ namespace ProgramacionXEfsi_Puente.Models
             {
                 return false;
             }
+        }
+
+        private static string EscaparJson(string valor)
+        {
+            return (valor ?? string.Empty)
+                .Replace("\\", "\\\\")
+                .Replace("\"", "\\\"")
+                .Replace("\r", "\\r")
+                .Replace("\n", "\\n")
+                .Replace("\t", "\\t");
         }
     }
 }
