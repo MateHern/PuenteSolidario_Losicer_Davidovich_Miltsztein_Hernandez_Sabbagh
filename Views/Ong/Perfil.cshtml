@@ -119,6 +119,14 @@
                                 <div>
                                     <p class="font-bold text-[#1f1f1f]">@(string.IsNullOrWhiteSpace(donacion.NombreDonante) ? donacion.NombreUsuario : donacion.NombreDonante)</p>
                                     <p class="mt-1 text-sm text-[#5d5651]">@donacion.Categoria</p>
+                                    @{ 
+                                        var cantidadVisible = string.IsNullOrWhiteSpace(donacion.Cantidad) ? "1" : donacion.Cantidad.Trim();
+                                        if (string.Equals(donacion.Categoria, "Dinero", StringComparison.OrdinalIgnoreCase) && decimal.TryParse(cantidadVisible, out var montoDinero))
+                                        {
+                                            cantidadVisible = "$ " + montoDinero.ToString("N0", new System.Globalization.CultureInfo("es-AR"));
+                                        }
+                                    }
+                                    <p class="mt-1 text-sm font-semibold text-[#39786f]">Cantidad donada: @cantidadVisible</p>
                                 </div>
 
                                 <div class="flex flex-wrap items-center gap-3">

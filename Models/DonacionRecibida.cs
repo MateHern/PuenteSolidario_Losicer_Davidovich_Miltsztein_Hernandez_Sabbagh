@@ -11,5 +11,6 @@ namespace ProgramacionXEfsi_Puente.Models
         public string Telefono { get; set; } = string.Empty;
         public string RedSocial { get; set; } = string.Empty;
         public int UsuarioId { get; set; }
+        public string Cantidad { get; set; } = string.Empty;
     }
 }

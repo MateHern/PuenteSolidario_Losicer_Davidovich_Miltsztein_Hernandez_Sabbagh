@@ -15,6 +15,26 @@ public class MapaController : Controller
                 .Where(organizacion => organizacion.EsAprobado)
                 .ToList();
 
+            // Cuando se llega desde una publicación, el mapa debe mostrar sólo
+            // la organización que la creó, aunque haya varias ONG en el catálogo.
+            if (idPublicacion.HasValue)
+            {
+                var publicacion = BD.ObtenerPublicacionPorId(idPublicacion.Value);
+                if (publicacion != null)
+                {
+                    idOrganizacion = publicacion.IdOrganizacion;
+                    organizaciones = organizaciones
+                        .Where(organizacion => organizacion.Id == idOrganizacion.Value)
+                        .ToList();
+                }
+            }
+            else if (idOrganizacion.HasValue)
+            {
+                organizaciones = organizaciones
+                    .Where(organizacion => organizacion.Id == idOrganizacion.Value)
+                    .ToList();
+            }
+
             ViewBag.IdOrganizacion = idOrganizacion;
             ViewBag.IdPublicacion = idPublicacion;
 

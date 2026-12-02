@@ -62,9 +62,20 @@ public class DonarController : Controller
         var necesidadesOrganizacion = BD.ObtenerNecesidadesOrganizacion(organizacionSeleccionada.Id);
         ViewBag.NecesidadesOrganizacion = necesidadesOrganizacion;
 
-        if (publicacion != null && publicacion.NecesidadesDetalle.Count == 0)
+        if (publicacion != null)
         {
-            ViewBag.NecesidadesDisponibles = BD.ObtenerNecesidadesLegacyPublicacion(publicacion, necesidadesOrganizacion);
+            var necesidadesDisponibles = publicacion.NecesidadesDetalle
+                .Where(x => x.Restante > 0)
+                .ToList();
+
+            if (necesidadesDisponibles.Count == 0)
+            {
+                necesidadesDisponibles = BD.ObtenerNecesidadesLegacyPublicacion(publicacion, null)
+                    .Where(x => x.Restante > 0)
+                    .ToList();
+            }
+
+            ViewBag.NecesidadesDisponibles = necesidadesDisponibles;
         }
 
         return View();

@@ -1,10 +1,12 @@
 ﻿@{
     ViewData["Title"] = "Inicio";
+    ViewData["FullWidth"] = true;
     var rol = Context.Session.GetString("Rol");
     var isLoggedIn = !string.IsNullOrWhiteSpace(rol);
     var isOng = string.Equals(rol, "Ong", StringComparison.OrdinalIgnoreCase);
     var isAdmin = string.Equals(rol, "Admin", StringComparison.OrdinalIgnoreCase);
     var nombre = ViewBag.UsuarioNombre as string ?? (isOng ? "ONG" : (isAdmin ? "Administrador" : "Usuario"));
+    var yaComento = ViewBag.YaComento as bool? == true;
 }
 
 @if (isLoggedIn && isOng)
@@ -47,31 +49,86 @@
 }
 else if (isLoggedIn && isAdmin)
 {
-    <section class="space-y-8 py-6 md:py-8">
-        <div class="rounded-[30px] border border-[#E9DED2] bg-white p-6 shadow-sm">
-            <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <section class="admin-home-page">
+        <div class="admin-home-hero">
+            <div class="admin-home-welcome">
+                <p>Centro de administración</p>
+                <h1>Hola, @nombre</h1>
+                <span>Desde acá podés cuidar la comunidad, revisar organizaciones y mantener Puente Solidario activo.</span>
+            </div>
+
+            <div class="admin-home-profile">
+                <div class="admin-home-avatar">@nombre.Trim()[0].ToString().ToUpperInvariant()</div>
                 <div>
-                    <p class="text-xs font-extrabold uppercase tracking-[0.24em] text-[#FF7341]">Panel de administración</p>
-                    <h1 class="mt-2 text-4xl font-black text-[#3F322B] md:text-5xl">@nombre</h1>
+                    <strong>@nombre</strong>
+                    <span>Administrador</span>
                 </div>
-                <a href="/Cuenta/Logout" class="rounded-full bg-[#3F322B] px-5 py-3 text-sm font-black text-white hover:bg-[#291f1c]">
-                    Cerrar sesión
-                </a>
+                <a href="/Cuenta/Logout" aria-label="Cerrar sesión">↗</a>
             </div>
         </div>
 
-        <div class="grid gap-6 md:grid-cols-2">
-            <a href="/Admin/AprobarOngs" class="rounded-[24px] border border-[#E9DED2] bg-[#F9F5F1] p-6 shadow-sm transition hover:bg-[#F4EFEA]">
-                <p class="text-sm font-extrabold uppercase tracking-[0.22em] text-[#FF7341]">ONGs</p>
-                <h2 class="mt-3 text-3xl font-black text-[#3F322B]">Aprobar solicitudes</h2>
-                <p class="mt-2 text-[#5B4E46]">Revisá y validá las organizaciones pendientes.</p>
+        <div class="admin-home-summary">
+            <article>
+                <span class="admin-summary-icon admin-summary-orange">✓</span>
+                <div>
+                    <strong>ONGs</strong>
+                    <p>Revisión y aprobación de solicitudes</p>
+                </div>
+                <a href="/Admin/AprobarOngs">Revisar</a>
+            </article>
+
+            <article>
+                <span class="admin-summary-icon admin-summary-mint">+</span>
+                <div>
+                    <strong>Administración</strong>
+                    <p>Creación de nuevas cuentas internas</p>
+                </div>
+                <a href="/Admin/CrearAdmin">Crear</a>
+            </article>
+
+            <article>
+                <span class="admin-summary-icon admin-summary-yellow">⌂</span>
+                <div>
+                    <strong>Comunidad</strong>
+                    <p>Cuidado de experiencias y participación</p>
+                </div>
+                <a href="/Catalogo">Ver sitio</a>
+            </article>
+        </div>
+
+        <div class="admin-home-grid">
+            <a href="/Admin/AprobarOngs" class="admin-home-card admin-home-card-orange">
+                <div class="admin-home-card-top">
+                    <span>Gestión principal</span>
+                    <b>01</b>
+                </div>
+                <div class="admin-home-card-icon" aria-hidden="true">✓</div>
+                <h2>Aprobar solicitudes de ONGs</h2>
+                <p>Revisá los datos, validá organizaciones y habilitá nuevas iniciativas dentro de la plataforma.</p>
+                <strong>Gestionar solicitudes →</strong>
             </a>
 
-            <a href="/Admin/CrearAdmin" class="rounded-[24px] border border-[#E9DED2] bg-[#F9F5F1] p-6 shadow-sm transition hover:bg-[#F4EFEA]">
-                <p class="text-sm font-extrabold uppercase tracking-[0.22em] text-[#FF7341]">Administración</p>
-                <h2 class="mt-3 text-3xl font-black text-[#3F322B]">Crear administrador</h2>
-                <p class="mt-2 text-[#5B4E46]">Generá nuevas cuentas administrativas.</p>
+            <a href="/Admin/CrearAdmin" class="admin-home-card admin-home-card-mint">
+                <div class="admin-home-card-top">
+                    <span>Equipo interno</span>
+                    <b>02</b>
+                </div>
+                <div class="admin-home-card-icon" aria-hidden="true">+</div>
+                <h2>Crear un administrador</h2>
+                <p>Agregá una persona al equipo para compartir la revisión y administración de la comunidad.</p>
+                <strong>Crear cuenta →</strong>
             </a>
+        </div>
+
+        <div class="admin-home-note">
+            <div>
+                <span aria-hidden="true">♥</span>
+                <div>
+                    <strong>Una comunidad segura empieza por una revisión responsable.</strong>
+                    <p>Confirmá la información antes de aprobar organizaciones y mantener actualizados los datos de acceso.</p>
+                </div>
+            </div>
+            <a href="/Admin/AprobarOngs">Ir a aprobaciones</a>
         </div>
     </section>
 }
@@ -133,6 +190,91 @@ else
     </section>
 }
 
+@if (!isAdmin)
+{
+<section class="home-proof-strip" aria-label="Impacto de la comunidad">
+    <div>
+        <strong>15.400+</strong>
+        <span>Aportes registrados</span>
+    </div>
+    <div>
+        <strong>8.200+</strong>
+        <span>Personas alcanzadas</span>
+    </div>
+    <div>
+        <strong>120+</strong>
+        <span>Organizaciones activas</span>
+    </div>
+    <div>
+        <strong>Una sola red</strong>
+        <span>Hecha para ayudar</span>
+    </div>
+</section>
+
+<section class="home-how-section">
+    <div class="home-how-heading">
+        <p>Así funciona</p>
+        <h2>Tu aporte encuentra el camino más cercano</h2>
+        <span>Descubrí una necesidad, elegí cómo ayudar y seguí el impacto de tu colaboración.</span>
+    </div>
+
+    <div class="home-how-grid">
+        <article class="home-how-card home-how-peach">
+            <span class="home-how-number">01</span>
+            <div class="home-how-icon" aria-hidden="true">⌕</div>
+            <h3>Encontrá una causa</h3>
+            <p>Explorá publicaciones de organizaciones según categoría, ubicación y necesidad.</p>
+            <a href="/Catalogo">Ver publicaciones →</a>
+        </article>
+
+        <article class="home-how-card home-how-mint">
+            <span class="home-how-number">02</span>
+            <div class="home-how-icon" aria-hidden="true">♡</div>
+            <h3>Elegí tu aporte</h3>
+            <p>Podés colaborar con objetos, alimentos, tiempo, servicios o donaciones económicas.</p>
+            <a href="/Catalogo">Elegir cómo ayudar →</a>
+        </article>
+
+        <article class="home-how-card home-how-yellow">
+            <span class="home-how-number">03</span>
+            <div class="home-how-icon" aria-hidden="true">↗</div>
+            <h3>Seguí el progreso</h3>
+            <p>Conocé cuánto falta para completar cada necesidad y visualizá el impacto reunido.</p>
+            @if (isLoggedIn)
+            {
+                <a href="/Usuario/Perfil">Ir a mi perfil →</a>
+            }
+            else
+            {
+                <a href="/Auth/RegistroPersonal">Crear mi cuenta →</a>
+            }
+        </article>
+    </div>
+</section>
+
+<section class="home-cta-section">
+    <div>
+        <p>La ayuda también construye comunidad</p>
+        <h2>¿Tu organización necesita apoyo o querés sumar tu aporte?</h2>
+    </div>
+    <div class="home-cta-actions">
+        @if (!isLoggedIn)
+        {
+            <a href="/Auth/RegistroOrg" class="home-cta-primary">Registrar organización</a>
+            <a href="/Catalogo" class="home-cta-secondary">Explorar catálogo</a>
+        }
+        else if (isOng)
+        {
+            <a href="/Ong/Dashboard" class="home-cta-primary">Ir al panel ONG</a>
+            <a href="/Catalogo" class="home-cta-secondary">Ver publicaciones</a>
+        }
+        else
+        {
+            <a href="/Catalogo" class="home-cta-primary">Buscar una causa</a>
+        }
+    </div>
+</section>
+
 <section class="impact-comments-section">
     <div class="impact-comments-heading">
         <div>
@@ -181,37 +323,49 @@ else
 
     @if (isLoggedIn && (string.Equals(rol, "Usuario", StringComparison.OrdinalIgnoreCase) || isOng))
     {
-        <form asp-action="AgregarComentario" asp-controller="Home" method="post" class="comment-form">
-            @Html.AntiForgeryToken()
-            <div class="comment-form-heading">
-                <div class="comment-author-avatar">@(isOng ? "ONG" : "YO")</div>
+        @if (yaComento)
+        {
+            <div class="comment-login-callout">
                 <div>
-                    <strong>@nombre</strong>
-                    <span>@(isOng ? "Organización" : "Usuario")</span>
+                    <strong>Ya compartiste tu comentario.</strong>
+                    <span>Solo se permite publicar una opinión por usuario u ONG.</span>
                 </div>
             </div>
-            <label for="textoComentario" class="comment-label">Contanos tu experiencia</label>
-            <textarea id="textoComentario" name="texto" maxlength="500" rows="4" class="comment-textarea" placeholder="Escribí tu comentario..."></textarea>
-            <label class="comment-label">Calificación</label>
-            <div class="comment-rating" role="radiogroup" aria-label="Calificación de 1 a 5 estrellas">
-                <input type="hidden" id="calificacionComentario" name="calificacion" value="5" />
-                @for (var estrella = 1; estrella <= 5; estrella++)
-                {
-                    <button type="button"
-                            class="comment-star is-active"
-                            data-rating="@estrella"
-                            role="radio"
-                            aria-checked="@(estrella == 5 ? "true" : "false")"
-                            aria-label="@estrella estrella@(estrella == 1 ? "" : "s")">
-                        ★
-                    </button>
-                }
-            </div>
-            <div class="comment-form-footer">
-                <small>Máximo 500 caracteres</small>
-                <button type="submit" class="comment-submit">Publicar comentario</button>
-            </div>
-        </form>
+        }
+        else
+        {
+            <form asp-action="AgregarComentario" asp-controller="Home" method="post" class="comment-form">
+                @Html.AntiForgeryToken()
+                <div class="comment-form-heading">
+                    <div class="comment-author-avatar">@(isOng ? "ONG" : "YO")</div>
+                    <div>
+                        <strong>@nombre</strong>
+                        <span>@(isOng ? "Organización" : "Usuario")</span>
+                    </div>
+                </div>
+                <label for="textoComentario" class="comment-label">Contanos tu experiencia</label>
+                <textarea id="textoComentario" name="texto" maxlength="500" rows="4" class="comment-textarea" placeholder="Escribí tu comentario..."></textarea>
+                <label class="comment-label">Calificación</label>
+                <div class="comment-rating" role="radiogroup" aria-label="Calificación de 1 a 5 estrellas">
+                    <input type="hidden" id="calificacionComentario" name="calificacion" value="5" />
+                    @for (var estrella = 1; estrella <= 5; estrella++)
+                    {
+                        <button type="button"
+                                class="comment-star is-active"
+                                data-rating="@estrella"
+                                role="radio"
+                                aria-checked="@(estrella == 5 ? "true" : "false")"
+                                aria-label="@estrella estrella@(estrella == 1 ? "" : "s")">
+                            ★
+                        </button>
+                    }
+                </div>
+                <div class="comment-form-footer">
+                    <small>Máximo 500 caracteres</small>
+                    <button type="submit" class="comment-submit">Publicar comentario</button>
+                </div>
+            </form>
+        }
     }
     else if (!isLoggedIn)
     {
@@ -265,3 +419,4 @@ else
         }
     </div>
 </section>
+}

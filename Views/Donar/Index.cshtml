@@ -63,7 +63,6 @@
                         @publicacion.DireccionOrganizacion @publicacion.BarrioOrganizacion
                     </p>
                 }
-                <a href="/Mapa" class="mt-2 inline-block text-sm font-semibold text-[#2F2A28] underline underline-offset-4 hover:text-[#7A6050]">Ver en el mapa</a>
             </div>
         </div>
     </div>
@@ -105,18 +104,18 @@
                             {
                                 @foreach (var necesidad in publicacion.NecesidadesDetalle.Where(x => x.Restante > 0))
                                 {
-                                    <option value="@necesidad.IdNecesidad">@necesidad.Categoria</option>
+                                    <option value="@necesidad.IdNecesidad" data-restante="@necesidad.Restante">@necesidad.Categoria</option>
                                 }
                             }
                             else
                             {
-                                @foreach (var necesidad in necesidadesDisponibles.Where(x => x.Restante > 0))
+                                @foreach (var necesidad in necesidadesDisponibles)
                                 {
-                                    <option value="@necesidad.IdNecesidad">@necesidad.Categoria</option>
+                                    <option value="@necesidad.IdNecesidad" data-restante="@necesidad.Restante">@necesidad.Categoria</option>
                                 }
                             }
                         </select>
-                        @if (!publicacion.NecesidadesDetalle.Any(x => x.Restante > 0) && necesidadesDisponibles.Count == 0)
+                        @if (necesidadesDisponibles.Count == 0)
                         {
                             <p class="mt-2 text-xs font-semibold text-[#9A5B4A]">Esta publicación todavía no tiene necesidades disponibles para donar.</p>
                         }

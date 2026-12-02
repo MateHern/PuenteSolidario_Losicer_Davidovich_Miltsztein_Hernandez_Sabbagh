@@ -47,6 +47,20 @@ public class HomeController : Controller
 
         ViewBag.ComentariosLanding = BD.ObtenerComentariosLanding();
 
+        if (string.Equals(rol, "Usuario", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(rol, "Ong", StringComparison.OrdinalIgnoreCase))
+        {
+            var nombreComentario = string.Equals(rol, "Ong", StringComparison.OrdinalIgnoreCase)
+                ? HttpContext.Session.GetString("OngNombre") ?? "ONG"
+                : HttpContext.Session.GetString("UsuarioNombre") ?? "Usuario";
+
+            ViewBag.YaComento = BD.UsuarioYaComentoLanding(nombreComentario, rol);
+        }
+        else
+        {
+            ViewBag.YaComento = false;
+        }
+
         return View();
     }
 
@@ -83,6 +97,12 @@ public class HomeController : Controller
         var nombre = string.Equals(rol, "Ong", StringComparison.OrdinalIgnoreCase)
             ? HttpContext.Session.GetString("OngNombre") ?? "ONG"
             : HttpContext.Session.GetString("UsuarioNombre") ?? "Usuario";
+
+        if (BD.UsuarioYaComentoLanding(nombre, rol))
+        {
+            TempData["ComentarioError"] = "Ya publicaste un comentario. Cada usuario u ONG puede comentar una sola vez.";
+            return RedirectToAction(nameof(Index));
+        }
 
         try
         {

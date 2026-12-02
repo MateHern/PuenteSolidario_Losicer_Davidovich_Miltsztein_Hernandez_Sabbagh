@@ -92,7 +92,15 @@
                                         <input type="checkbox" name="necesidades" value="@necesidad" class="necesidad-check h-4 w-4 rounded border-[#D9D1CA] text-[#2F9D9D] focus:ring-[#CFEAEA]" />
                                         <span>@necesidad</span>
                                     </label>
-                                    <input type="number" name="cantidades[@necesidad]" min="1" step="1" value="" placeholder="Cantidad necesaria" class="cantidad-necesidad mt-2 hidden w-full rounded-lg border border-[#D9D1CA] bg-white px-3 py-2 text-sm outline-none focus:border-[#62C2B9]" />
+                                    @if (string.Equals(necesidad, "Dinero", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <input type="text" inputmode="numeric" value="" placeholder="$ 0" class="cantidad-necesidad cantidad-dinero mt-2 hidden w-full rounded-lg border border-[#D9D1CA] bg-white px-3 py-2 text-sm outline-none focus:border-[#62C2B9]" />
+                                        <input type="hidden" name="cantidades[@necesidad]" value="" class="cantidad-dinero-real" />
+                                    }
+                                    else
+                                    {
+                                        <input type="number" name="cantidades[@necesidad]" min="1" step="1" value="" placeholder="Cantidad necesaria" class="cantidad-necesidad mt-2 hidden w-full rounded-lg border border-[#D9D1CA] bg-white px-3 py-2 text-sm outline-none focus:border-[#62C2B9]" />
+                                    }
                                 </div>
                             }
                         </div>
@@ -169,12 +177,52 @@
 <script>
     document.querySelectorAll('.necesidad-check').forEach(function (checkbox) {
         checkbox.addEventListener('change', function () {
-            var cantidad = checkbox.closest('div').querySelector('.cantidad-necesidad');
+            var contenedor = checkbox.closest('div');
+            var cantidad = contenedor.querySelector('.cantidad-necesidad');
             cantidad.classList.toggle('hidden', !checkbox.checked);
             cantidad.required = checkbox.checked;
-            if (!checkbox.checked) cantidad.value = '';
+
+            if (cantidad.classList.contains('cantidad-dinero')) {
+                var cantidadReal = contenedor.querySelector('.cantidad-dinero-real');
+                if (!checkbox.checked) {
+                    cantidad.value = '';
+                    cantidadReal.value = '';
+                }
+            } else if (!checkbox.checked) {
+                cantidad.value = '';
+            }
         });
     });
+
+    document.querySelectorAll('.cantidad-dinero').forEach(function (input) {
+        input.addEventListener('input', function () {
+            var contenedor = input.closest('div');
+            var cantidadReal = contenedor.querySelector('.cantidad-dinero-real');
+            var digitos = input.value.replace(/[^0-9]/g, '');
+
+            if (!digitos) {
+                input.value = '';
+                cantidadReal.value = '';
+                return;
+            }
+
+            var numero = parseInt(digitos, 10);
+            cantidadReal.value = String(numero);
+            input.value = '$ ' + numero.toLocaleString('es-AR');
+        });
+    });
+
+    var publicacionForm = document.querySelector('form[asp-action="CrearPublicacion"]') || document.querySelector('form[action*="CrearPublicacion"]');
+    if (publicacionForm) {
+        publicacionForm.addEventListener('submit', function () {
+            document.querySelectorAll('.cantidad-dinero').forEach(function (input) {
+                if (input.classList.contains('hidden')) return;
+                var contenedor = input.closest('div');
+                var cantidadReal = contenedor.querySelector('.cantidad-dinero-real');
+                cantidadReal.value = input.value.replace(/[^0-9]/g, '');
+            });
+        });
+    }
 
     const imagenPublicacion = document.getElementById('imagenPublicacion');
     const publicacionVistaPrevia = document.getElementById('publicacionVistaPrevia');

@@ -825,6 +825,7 @@ namespace ProgramacionXEfsi_Puente.Models
                 var email = ObtenerDato("Email", "Mail");
                 var telefono = ObtenerDato("Telefono");
                 var redSocial = ObtenerDato("RedSocial");
+                var cantidad = ObtenerDato("Cantidad");
 
                 if (usuarioContacto != null)
                 {
@@ -1123,23 +1124,25 @@ namespace ProgramacionXEfsi_Puente.Models
                 try
                 {
                     using var connection = CrearConexion();
-                    var idNecesidad = connection.QuerySingleOrDefault<int?>(
-                        "ObtenerNecesidadPorCategoria",
-                        new { Categoria = categoria.Trim() },
-                        commandType: CommandType.StoredProcedure);
+                    var fila = connection.QueryFirstOrDefault<dynamic>(
+                        "SELECT TOP 1 Id, Categoria FROM dbo.Necesidades WHERE LTRIM(RTRIM(Categoria)) = @Categoria",
+                        new { Categoria = categoria.Trim() });
 
-                    if (idNecesidad.HasValue)
+                    if (fila != null)
                     {
+                        var idNecesidad = Convert.ToInt32(fila.Id);
+                        var categoriaReal = fila.Categoria?.ToString()?.Trim();
+
                         resultado.Add(new NecesidadPublicacion
                         {
-                            IdNecesidad = idNecesidad.Value,
-                            Categoria = categoria.Trim(),
+                            IdNecesidad = idNecesidad,
+                            Categoria = string.IsNullOrWhiteSpace(categoriaReal) ? categoria.Trim() : categoriaReal,
                             CantidadSolicitada = 1,
                             CantidadRecibida = 0
                         });
                     }
                 }
-                catch (SqlException ex) when (ex.Number == 2812)
+                catch (SqlException)
                 {
                     continue;
                 }
@@ -1202,6 +1205,19 @@ namespace ProgramacionXEfsi_Puente.Models
                 .Replace("\r", "\\r")
                 .Replace("\n", "\\n")
                 .Replace("\t", "\\t");
+        }
+
+        public static bool UsuarioYaComentoLanding(string nombre, string rol)
+        {
+            if (string.IsNullOrWhiteSpace(nombre) || string.IsNullOrWhiteSpace(rol))
+            {
+                return false;
+            }
+
+            var comentarios = ObtenerComentariosLanding();
+            return comentarios.Any(comentario =>
+                string.Equals(comentario.Nombre.Trim(), nombre.Trim(), StringComparison.OrdinalIgnoreCase)
+                && string.Equals(comentario.Rol.Trim(), rol.Trim(), StringComparison.OrdinalIgnoreCase));
         }
     }
 }

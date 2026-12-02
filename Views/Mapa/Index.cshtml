@@ -146,6 +146,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
     const organizaciones = @Html.Raw(organizacionesJson);
+    const idOrganizacionSeleccionada = @(idOrganizacion.HasValue ? idOrganizacion.Value.ToString() : "null");
     const mapa = L.map('mapa-organizaciones').setView([-38.4161, -63.6167], 4);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -230,7 +231,11 @@
         }
 
         if (limites.length > 0) {
-            mapa.fitBounds(limites, { padding: [50, 50], maxZoom: 12 });
+            if (idOrganizacionSeleccionada !== null) {
+                mostrarEnMapa(idOrganizacionSeleccionada);
+            } else {
+                mapa.fitBounds(limites, { padding: [50, 50], maxZoom: 12 });
+            }
         }
 
         estado.textContent = ubicadas === 1
