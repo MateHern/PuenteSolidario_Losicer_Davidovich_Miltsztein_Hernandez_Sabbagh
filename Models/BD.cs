@@ -826,6 +826,13 @@ namespace ProgramacionXEfsi_Puente.Models
                 var telefono = ObtenerDato("Telefono");
                 var redSocial = ObtenerDato("RedSocial");
                 var cantidad = ObtenerDato("Cantidad");
+                if (string.IsNullOrWhiteSpace(cantidad) && datos.TryGetValue("Id", out var idDonacionValor))
+                {
+                    var idDonacion = Convert.ToInt32(idDonacionValor);
+                    cantidad = connection.QueryFirstOrDefault<string>(
+                        "SELECT Cantidad FROM dbo.UsuariosDonacionesNecesidades WHERE Id = @Id",
+                        new { Id = idDonacion })?.Trim() ?? string.Empty;
+                }
 
                 if (usuarioContacto != null)
                 {
@@ -844,7 +851,8 @@ namespace ProgramacionXEfsi_Puente.Models
                     NombreUsuario = row.NombreUsuario?.ToString() ?? string.Empty,
                     Email = email,
                     Telefono = telefono,
-                    RedSocial = redSocial
+                    RedSocial = redSocial,
+                    Cantidad = cantidad
                 };
             }).ToList();
         }
@@ -1070,6 +1078,23 @@ namespace ProgramacionXEfsi_Puente.Models
             try
             {
                 publicacion.NecesidadesDetalle = ObtenerNecesidadesPublicacion(publicacion.Id);
+
+                var categoriasSeleccionadas = (publicacion.Necesidades ?? string.Empty)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Distinct(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var categoria in categoriasSeleccionadas)
+                {
+                    if (!publicacion.NecesidadesDetalle.Any(n =>
+                        string.Equals(n.Categoria?.Trim(), categoria.Trim(), StringComparison.OrdinalIgnoreCase)))
+                    {
+                        var necesidadLegacy = ObtenerNecesidadesLegacyPublicacion(publicacion, null)
+                            .FirstOrDefault(n => string.Equals(n.Categoria?.Trim(), categoria.Trim(), StringComparison.OrdinalIgnoreCase));
+
+                        if (necesidadLegacy != null)
+                            publicacion.NecesidadesDetalle.Add(necesidadLegacy);
+                    }
+                }
             }
             catch
             {

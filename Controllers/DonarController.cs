@@ -107,25 +107,13 @@ public class DonarController : Controller
 
                 if (!detalleExistente)
                 {
-                    var necesidadesDisponibles = BD.ObtenerNecesidadesLegacyPublicacion(publicacion, BD.ObtenerNecesidadesOrganizacion(idOrganizacion));
+                    var necesidadesDisponibles = BD.ObtenerNecesidadesLegacyPublicacion(publicacion, null);
                     var seleccionada = necesidadesDisponibles.FirstOrDefault(n => n.IdNecesidad == idNecesidad);
 
-                    if (seleccionada != null)
+                    if (seleccionada == null)
                     {
-                        try
-                        {
-                            BD.RegistrarNecesidadesPublicacion(idPublicacion,
-                                new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
-                                {
-                                    [seleccionada.Categoria] = seleccionada.CantidadSolicitada > 0
-                                        ? seleccionada.CantidadSolicitada
-                                        : 1
-                                });
-                        }
-                        catch
-                        {
-                            // El procedimiento almacenado también puede crear la fila legacy como respaldo.
-                        }
+                        TempData["DonacionError"] = "La necesidad seleccionada no pertenece a esta publicación.";
+                        return RedirectToAction("Index", "Donar", new { idOrganizacion, idPublicacion });
                     }
                 }
             }
